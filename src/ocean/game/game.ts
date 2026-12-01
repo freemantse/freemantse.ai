@@ -14,6 +14,9 @@ import { logSighting } from "../fieldlog";
 import { Diver, type DiveType } from "./diver";
 
 const SCUBA_LIMIT = 40; // recreational scuba depth limit (m)
+/** tank use at the surface, bar/s (scaled by ambient pressure and effort). 20 m swimming ≈ 100 s, 40 m ≈ 60 s */
+const AIR_RATE = 0.45;
+const AIR_RESERVE = 60; // bar
 
 const KEYS: Record<string, [number, number]> = {
   w: [0, -1], arrowup: [0, -1],
@@ -25,7 +28,8 @@ const KEYS: Record<string, [number, number]> = {
 let active: Session | null = null;
 
 export function startGame(ocean: Ocean) {
-  if (active) return;
+  if (active && ocean.mode === "game") return;
+  active?.exit(); // a stale session (the engine already left dive mode): tear it down first
   active = new Session(ocean, ocean.seed, ocean.condition.id);
 }
 
@@ -64,6 +68,9 @@ class Session implements GameHook {
     addEventListener("keydown", this.onKey, true);
     addEventListener("keyup", this.onKeyUp, true);
     addEventListener("blur", this.onBlur);
+    // A page change (trackpad swipe-back, back/forward, ⌘[) swaps <body>, which would
+    // delete the HUD while the dive kept running invisibly. End the dive cleanly first.
+    document.addEventListener("astro:before-preparation", this.onNavigate);
   }
 
   private begin() {
@@ -157,7 +164,7 @@ class Session implements GameHook {
         if (this.breath <= 0) this.end("blackout");
       } else {
         const ata = 1 + m / 10;
-        this.air -= 0.9 * ata * (1 + moving * 0.5) * dt;
+        this.air -= AIR_RATE * ata * (1 + moving * 0.5) * dt;
         // breathing cycle: exhale a cloud of bubbles every few seconds
         this.breathT -= dt;
         if (this.breathT <= 0) {
@@ -230,6 +237,12 @@ class Session implements GameHook {
 
   private onKey = (e: KeyboardEvent) => {
     const k = e.key.toLowerCase();
+    // ignore key auto-repeat for the one-shot keys: holding Esc must not end the
+    // dive and then instantly leave it, holding R/Enter must not chain restarts
+    if (e.repeat && (k === "escape" || k === "r" || k === "enter")) {
+      e.preventDefault();
+      return;
+    }
     if (this.ended) {
       if (k === "r" || k === "enter") {
         e.preventDefault();
@@ -253,6 +266,7 @@ class Session implements GameHook {
   };
   private onKeyUp = (e: KeyboardEvent) => this.held.delete(e.key.toLowerCase());
   private onBlur = () => this.held.clear();
+  private onNavigate = () => this.exit();
 
   // ---------------- HUD ----------------
 
@@ -306,7 +320,7 @@ class Session implements GameHook {
       e.gas.textContent = `${Math.round(this.air)} bar`;
       if (m > SCUBA_LIMIT) warn = `too deep (>${SCUBA_LIMIT} m): decompression sickness risk!`;
       else if (this.fastAscentT > 1.2) warn = "slow your ascent!";
-      else if (this.air < 50) warn = "reserve: start ascending";
+      else if (this.air < AIR_RESERVE) warn = "reserve: start ascending";
       else if (this.maxDepth > 12 && !this.stopDone && m >= 3 && m <= 6) warn = `safety stop… ${Math.ceil(15 - this.stopT)}s`;
       else if (this.stopDone) warn = "safety stop ✓";
     }
@@ -391,14 +405,16 @@ class Session implements GameHook {
     this.begin();
   }
 
-  private exit() {
+  exit() {
+    if (active !== this) return;
+    active = null;
     this.hud?.remove();
     removeEventListener("keydown", this.onKey, true);
     removeEventListener("keyup", this.onKeyUp, true);
     removeEventListener("blur", this.onBlur);
+    document.removeEventListener("astro:before-preparation", this.onNavigate);
     delete document.documentElement.dataset.diving;
     document.body.style.overflow = "";
     this.ocean.exitGame(this.prevSeed, this.prevCond);
-    active = null;
   }
 }

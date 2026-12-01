@@ -122,6 +122,10 @@ html[data-vt="theme"]::view-transition-new(root) {
   -webkit-backdrop-filter: blur(14px) saturate(1.25);
   backdrop-filter: blur(14px) saturate(1.25);
   box-shadow: var(--shadow);
+  /* Keep each panel on its own compositor layer for good. Otherwise Chrome rebuilds
+     the blur layer mid-scroll (the sticky top bar passing over panels, a teaser's
+     hover lift as the cursor sweeps by) over the live canvas, and it flashes dark. */
+  will-change: transform;
 }
 
 /* ============ shell ============ */

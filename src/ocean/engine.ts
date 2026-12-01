@@ -457,13 +457,19 @@ export class Ocean {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     const still = this.reduced.matches && this.mode === "ambient";
-    if (!this.paused) {
-      if (still) {
-        // reduced motion: settle the scene once, then hold a still frame
-        if (this.time < 0.5) for (let i = 0; i < 10; i++) this.step(1 / 60);
-      } else this.step(dt);
+    // one bad frame must never kill the loop: `running` would stay true, so kick()
+    // could not restart it and the sea (and any dive) would freeze for good
+    try {
+      if (!this.paused) {
+        if (still) {
+          // reduced motion: settle the scene once, then hold a still frame
+          if (this.time < 0.5) for (let i = 0; i < 10; i++) this.step(1 / 60);
+        } else this.step(dt);
+      }
+      this.draw();
+    } catch (err) {
+      console.error("[ocean] frame failed", err);
     }
-    this.draw();
     if (still || this.paused) {
       this.running = false;
       return;
