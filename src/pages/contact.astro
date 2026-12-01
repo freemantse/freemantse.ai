@@ -2,9 +2,11 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Icon from "../components/Icon.astro";
 
-// Turnstile site keys are public. Dev uses Cloudflare's always-pass test key
-// (the real widget only accepts freemantse.ai).
-const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DEV ? "1x00000000000000000000AA" : "0x4AAAAAAGbZQnFF7qod0C1F");
+// Turnstile site keys are public. Dev uses Cloudflare's always-pass invisible test key
+// (the real widget only accepts freemantse.ai). The widget runs in the background and
+// is only shown if Cloudflare needs the visitor to interact (set the widget to
+// "Invisible" in the Cloudflare dashboard and it never shows).
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DEV ? "1x00000000000000000000BB" : "0x4AAAAAAGbZQnFF7qod0C1F");
 ---
 
 <BaseLayout title="Contact" description="Get in touch with Freeman Tse.">
@@ -29,7 +31,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DE
       <div class="hp" aria-hidden="true">
         <label>leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label>
       </div>
-      <div class="cf-turnstile" data-sitekey={siteKey} data-theme="auto" data-size="flexible"></div>
+      <div class="cf-turnstile" data-sitekey={siteKey}></div>
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
         <button class="btn primary" type="submit">send_message() <Icon name="arrow" size={15} /></button>
         <p class="form-status" role="status" aria-live="polite" data-form-status></p>
@@ -41,7 +43,11 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DE
 <script>
   declare global {
     interface Window {
-      turnstile?: { render: (el: Element, opts: Record<string, unknown>) => string; reset: (id?: string) => void };
+      turnstile?: {
+        render: (el: Element, opts: Record<string, unknown>) => string;
+        reset: (id?: string) => void;
+        getResponse: (id?: string) => string | undefined;
+      };
     }
   }
 
@@ -62,19 +68,32 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DE
     if (!form || form.dataset.ready) return;
     form.dataset.ready = "1";
     const status = form.querySelector<HTMLElement>("[data-form-status]")!;
-    const widget = form.querySelector(".cf-turnstile");
+    const widget = form.querySelector<HTMLElement>(".cf-turnstile");
     let widgetId: string | undefined;
     try {
       await loadTurnstile();
       if (widget && window.turnstile) {
         widgetId = window.turnstile.render(widget, {
-          sitekey: (widget as HTMLElement).dataset.sitekey,
+          sitekey: widget.dataset.sitekey,
           theme: document.documentElement.dataset.theme === "day" ? "light" : "dark",
           size: "flexible",
+          action: "contact",
+          appearance: "interaction-only",
+          // only takes up space if Cloudflare asks the visitor to click
+          "before-interactive-callback": () => (widget.dataset.shown = ""),
+          "after-interactive-callback": () => delete widget.dataset.shown,
         });
       }
     } catch {
       status.textContent = "anti-spam check couldn't load. Please try again later.";
+    }
+
+    // the background check takes a moment: if the form is sent before it's done, wait for it
+    async function tokenReady(ms = 10000) {
+      const until = Date.now() + ms;
+      while (window.turnstile && !window.turnstile.getResponse(widgetId) && Date.now() < until) {
+        await new Promise((r) => setTimeout(r, 200));
+      }
     }
 
     form.addEventListener("submit", async (e) => {
@@ -84,6 +103,13 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DE
       status.dataset.state = "";
       status.textContent = "transmitting…";
       try {
+        if (window.turnstile && !window.turnstile.getResponse(widgetId)) {
+          btn.dataset.loading = "";
+          status.textContent = "checking you're human…";
+          await tokenReady();
+          delete btn.dataset.loading;
+          status.textContent = "transmitting…";
+        }
         const res = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { accept: "application/json" } });
         const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
         if (!res.ok || !data.ok) throw new Error(data.error || `error ${res.status}`);
@@ -95,6 +121,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DE
         status.textContent = `${(err as Error).message}.`;
       } finally {
         btn.disabled = false;
+        delete btn.dataset.loading;
         window.turnstile?.reset(widgetId);
       }
     });

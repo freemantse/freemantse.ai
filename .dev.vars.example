@@ -1,3 +1,6 @@
 # Copy to .dev.vars for local development (never commit .dev.vars).
 # Cloudflare's always-pass Turnstile test secret:
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+
+# where a Turnstile token may come from
+TURNSTILE_HOSTNAMES=localhost

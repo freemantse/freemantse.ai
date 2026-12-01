@@ -1,11 +1,6 @@
 ---
-import { getCollection } from "astro:content";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { achievements, education, experience, profile, skills } from "../data/profile";
-
-const thoughts = (await getCollection("thoughts", ({ data }) => !data.draft)).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-const projects = await getCollection("projects", ({ data }) => !data.draft);
-const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 ---
 
 <BaseLayout>
@@ -15,16 +10,16 @@ const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: 
     <p class="lede">{profile.tagline}</p>
     <p class="meta">
       <span>⌖ {profile.location}</span>
-      <span>◇ HKUST · CS + AI + Finance</span>
       <span>◎ currently: looking for my next dive</span>
     </p>
   </section>
 
   <section class="glass panel" aria-labelledby="exp">
     <h2 class="section-head" id="exp"><span class="num">01</span>experience</h2>
-    <div class="entries">
+    <div class="timeline">
       {experience.map((e) => (
         <article class="entry">
+          <span class="mark" aria-hidden="true"><span class="fizz"><i></i><i></i><i></i></span></span>
           <div class="entry-head">
             <h3>{e.role} <span class="org">· {e.org}{e.team ? `, ${e.team}` : ""}</span></h3>
             <span class="when">{e.period} · {e.place}</span>
@@ -39,11 +34,11 @@ const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: 
   <div class="grid-2">
     <section class="glass panel" aria-labelledby="edu">
       <h2 class="section-head" id="edu"><span class="num">02</span>education</h2>
-      <article class="entry">
-        <h3>{education.school}</h3>
-        <p>{education.program}</p>
-        <ul>{education.degrees.map((d) => <li>{d}</li>)}</ul>
-        <p class="when" style="margin-top:10px">{education.period} · CGA {education.cga}</p>
+      <article class="entry edu">
+        <h3>{education.degree}<span class="badge">CGA {education.cga}</span></h3>
+        <p class="sub major">{education.extendedMajor}</p>
+        <p class="sub">{education.program}</p>
+        <p class="school">{education.school} <span class="when">· {education.period}</span></p>
         <ul class="tags">{education.notes.map((n) => <li class="tag">{n}</li>)}</ul>
       </article>
     </section>
@@ -63,9 +58,10 @@ const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: 
 
   <section class="glass panel" aria-labelledby="awards">
     <h2 class="section-head" id="awards"><span class="num">04</span>competitions &amp; hackathons</h2>
-    <div class="entries">
+    <div class="timeline">
       {achievements.map((a) => (
         <article class="entry">
+          <span class="mark" aria-hidden="true"><span class="fizz"><i></i><i></i><i></i></span></span>
           <div class="entry-head">
             <h3>{a.title}<span class="badge">{a.result}</span></h3>
             <span class="when">{a.period}</span>
@@ -73,29 +69,6 @@ const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: 
           <p><span class="org">{a.org}.</span> {a.detail}</p>
         </article>
       ))}
-    </div>
-  </section>
-
-  <section aria-labelledby="more">
-    <h2 class="visually-hidden" id="more" style="position:absolute;left:-9999px">More</h2>
-    <div class="grid-2">
-      <a class="glass panel teaser" href="/thoughts">
-        <h2 class="section-head"><span class="num">05</span>thoughts</h2>
-        {thoughts[0] ? (
-          <>
-            <h3>{thoughts[0].data.title}</h3>
-            <p>{thoughts[0].data.description}</p>
-            <p class="when" style="margin-top:8px;font-family:var(--mono);font-size:.76rem">{fmt(thoughts[0].data.date)}</p>
-          </>
-        ) : <p>Notes coming soon.</p>}
-        <p class="go">cd thoughts →</p>
-      </a>
-      <a class="glass panel teaser" href="/projects">
-        <h2 class="section-head"><span class="num">06</span>projects</h2>
-        <h3>{projects.length ? `${projects.length} project${projects.length > 1 ? "s" : ""}` : "No dives logged yet"}</h3>
-        <p>Things I've built: software, ML and finance tools. More coming soon.</p>
-        <p class="go">cd projects →</p>
-      </a>
     </div>
   </section>
 </BaseLayout>

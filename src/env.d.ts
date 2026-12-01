@@ -9,6 +9,8 @@ declare module "cloudflare:workers" {
   }
   export const env: {
     TURNSTILE_SECRET?: string;
+    /** comma-separated hostnames a Turnstile token may come from (wrangler.jsonc vars, .dev.vars locally) */
+    TURNSTILE_HOSTNAMES?: string;
     CONTACT_TO?: string;
     CONTACT_FROM?: string;
     /** Cloudflare Email Sending binding (wrangler.jsonc → send_email) */

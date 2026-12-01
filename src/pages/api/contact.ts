@@ -32,20 +32,40 @@ export const POST: APIRoute = async ({ request }) => {
   if (!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(email)) return json({ ok: false, error: "that email doesn't look right" }, 422);
 
   const secret = env.TURNSTILE_SECRET;
-  if (!secret) return json({ ok: false, error: "contact form isn't configured yet" }, 503);
-  const token = clean(form.get("cf-turnstile-response"), 4096);
-  if (!token) return json({ ok: false, error: "please complete the anti-spam check" }, 400);
+  const hostnames = new Set(
+    (env.TURNSTILE_HOSTNAMES ?? "")
+      .split(",")
+      .map((h) => h.trim())
+      .filter(Boolean),
+  );
+  if (!secret || hostnames.size === 0) return json({ ok: false, error: "contact form isn't configured yet" }, 503);
+  const token = String(form.get("cf-turnstile-response") ?? "");
+  if (!token || token.length > 2048) return json({ ok: false, error: "please complete the anti-spam check" }, 400);
 
-  const verify = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-    method: "POST",
-    body: new URLSearchParams({
-      secret,
-      response: token,
-      remoteip: request.headers.get("CF-Connecting-IP") ?? "",
-    }),
-  });
-  const outcome = (await verify.json().catch(() => ({}))) as { success?: boolean };
-  if (!outcome.success) return json({ ok: false, error: "anti-spam check failed, please retry" }, 403);
+  // fail closed: a network error, timeout, non-2xx or non-JSON reply counts as a failed check
+  let outcome: { success?: boolean; action?: string; hostname?: string };
+  try {
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      signal: AbortSignal.timeout(10_000),
+      body: new URLSearchParams({
+        secret,
+        response: token,
+        remoteip: request.headers.get("CF-Connecting-IP") ?? "",
+      }),
+    });
+    if (!r.ok) throw new Error(`siteverify ${r.status}`);
+    outcome = await r.json();
+  } catch {
+    return json({ ok: false, error: "anti-spam check failed, please retry" }, 403);
+  }
+  // the token must come from this site's contact widget. Cloudflare's local test keys return a
+  // placeholder action and hostname, so those two are only checked in production builds.
+  const strict = !import.meta.env.DEV;
+  if (!outcome.success || (strict && (outcome.action !== "contact" || !hostnames.has(outcome.hostname ?? "")))) {
+    return json({ ok: false, error: "anti-spam check failed, please retry" }, 403);
+  }
 
   if (!env.EMAIL) return json({ ok: false, error: "email delivery isn't configured yet" }, 503);
   try {

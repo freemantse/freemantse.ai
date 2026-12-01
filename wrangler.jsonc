@@ -20,6 +20,8 @@
   ],
   // Secret (set with `npx wrangler secret put TURNSTILE_SECRET`, locally in .dev.vars).
   "vars": {
+    // where a Turnstile token may come from (production only; .dev.vars sets localhost)
+    "TURNSTILE_HOSTNAMES": "freemantse.ai,www.freemantse.ai",
     "CONTACT_TO": "szeboktse@gmail.com",
     "CONTACT_FROM": "contact@freemantse.ai"
   }

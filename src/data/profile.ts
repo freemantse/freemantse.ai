@@ -6,7 +6,7 @@ export const profile = {
   handle: "freeman",
   brand: "freeman::deep",
   location: "Hong Kong",
-  role: "CS + AI + Finance student at HKUST · software engineer",
+  role: "software engineer · HKUST · CS + AI + Finance",
   tagline:
     "I build full-stack systems where software meets finance and I like to dive deep on both.",
   email: "szeboktse@gmail.com",
@@ -19,10 +19,8 @@ export const profile = {
 export const education = {
   school: "The Hong Kong University of Science and Technology",
   program: "Dual Degree Program in Technology & Management",
-  degrees: [
-    "BEng in Computer Science, Extended Major in Artificial Intelligence",
-    "BBA in Finance",
-  ],
+  degree: "BEng Computer Science & BBA Finance",
+  extendedMajor: "Extended Major in Artificial Intelligence",
   period: "2024 – 2029 (expected)",
   cga: "3.82",
   notes: ["Dean's List", "Innovation and Technology Scholarship 2026", "HKIE Scholarship", "AIA Scholarship"],
@@ -57,11 +55,11 @@ export const experience: Experience[] = [
     period: "Jun 2026 – Aug 2026",
     place: "Hong Kong",
     points: [
-      "Built a full-stack credit early-warning system turning SEC filings into auditable credit ratios and LLM risk flags.",
-      "Developed a credit-migration ML pipeline forecasting 12-month downgrade and distress, walk-forward validated on ~1,645 issuers.",
-      "Engineered 3 point-in-time backtesting engines for US and China markets on FRED, WIND and LSEG data.",
+      "Built a full-stack credit early-warning system.",
+      "ML pipeline forecasting 12-month downgrades across ~1,645 issuers.",
+      "3 point-in-time backtesting engines for US and China markets.",
     ],
-    tags: ["Python", "FastAPI", "Supabase", "Vercel", "ML", "LLM"],
+    tags: ["Python", "FastAPI", "Supabase", "Vercel", "ML"],
   },
   {
     role: "Buy-Side Investment Analyst Intern",
@@ -70,7 +68,7 @@ export const experience: Experience[] = [
     period: "Sep 2025 – Jan 2026",
     place: "Hong Kong",
     points: [
-      "Analyzed 10+ direct and fund-of-funds VC opportunities, running due diligence on start-up deal flow.",
+      "Due diligence on 10+ VC deals, direct and fund-of-funds.",
       "Drafted 4+ investment committee memos.",
     ],
     tags: ["Venture Capital", "Due Diligence"],
@@ -81,8 +79,7 @@ export const experience: Experience[] = [
     period: "Apr 2025 – Aug 2025",
     place: "Hong Kong",
     points: [
-      "Led frontend development of 10+ pages for AI health & wellness web apps, reaching 100+ beta users.",
-      "Cross-platform testing and debugging of web and AI 3D-motion-tracking prototypes.",
+      "Led frontend for 10+ pages of AI health apps, used by 100+ beta testers.",
     ],
     tags: ["React", "Next.js", "TypeScript"],
   },
