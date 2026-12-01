@@ -340,7 +340,7 @@ class Session implements GameHook {
     if (this.ended) return;
     this.ended = true;
     const titles = {
-      blackout: ["Blackout!", "You ran out of breath. Real freedivers never dive alone. Always have a buddy."],
+      blackout: ["Blackout!", "You ran out of breath."],
       air: ["Out of air!", "Your tank ran dry. Watch the gauge and turn the dive at 50 bar."],
       surfaced: ["Dive complete", "Back on the surface safely."],
       ended: ["Dive ended", "Back to the boat."],

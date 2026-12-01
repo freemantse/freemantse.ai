@@ -59,7 +59,6 @@ function commands(entries: IndexEntry[]): Item[] {
   );
   const posts = entries.filter((e) => e.kind === "thought");
   if (posts.length) out.push(cmd("random", "open a random thought", () => go(posts[Math.floor(Math.random() * posts.length)].url)));
-  out.push(cmd("rss", "subscribe to new thoughts", () => (location.href = "/rss.xml")));
   for (const s of SPECIES) {
     out.push(cmd(`spawn ${s.name}`, `${s.rarity} ${RARITY_MARK[s.rarity]}`, () => fire("ocean:spawn", s.id), false, "spawn"));
   }
@@ -86,7 +85,7 @@ function filter(q: string): Item[] {
     const s = /^\d+$/.test(seed[1]) ? Number(seed[1]) >>> 0 : fnv1a(seed[1]);
     return [{ kind: "cmd", label: `seed ${seed[1]}`, detail: "load this exact sea", hay: "", run: () => getOcean()?.reroll(s || 1) }];
   }
-  const text = raw.replace(/^(cd|open|ls)\s+/, "").replace(/^~?\//, "");
+  const text = raw.replace(/^(cd|open|ls)(?:\s+|$)/, "").replace(/^~?\//, "");
   if (!text) return items.filter((i) => i.kind === "page" || i.kind === "cmd");
   const words = text.split(/\s+/);
   return items
