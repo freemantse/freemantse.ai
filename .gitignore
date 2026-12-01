@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.dev.vars
+.env
+.env.*
+.DS_Store
+# Personal documents: never commit or publish
+*.pdf

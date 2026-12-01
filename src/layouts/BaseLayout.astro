@@ -1,0 +1,122 @@
+---
+import { ClientRouter } from "astro:transitions";
+import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/jetbrains-mono";
+import "../styles/global.css";
+import Icon from "../components/Icon.astro";
+import { profile } from "../data/profile";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const { title, description = profile.tagline } = Astro.props;
+const pageTitle = title ? `${title} · ${profile.name}` : `${profile.name} · ${profile.brand}`;
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const nav = [
+  { href: "/", label: "overview" },
+  { href: "/projects", label: "projects" },
+  { href: "/thoughts", label: "thoughts" },
+  { href: "/contact", label: "contact" },
+];
+const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en" data-theme="night">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta name="theme-color" content="#0b1f3a" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title={`${profile.name}: thoughts`} href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <script is:inline>
+      (() => {
+        // Page changes must NOT use the View Transitions API: its snapshots drop the
+        // backdrop blur of every glass panel (the live ocean canvas isn't in them),
+        // so the UI flashes on each navigation. Hide the API from Astro's router
+        // (it then swaps the DOM directly) and keep it only for the theme ripple.
+        const proto = Document.prototype;
+        if (proto.startViewTransition && !window.__startVT) {
+          window.__startVT = proto.startViewTransition;
+          try { delete proto.startViewTransition; } catch {}
+        }
+        const r = document.documentElement;
+        let t = null;
+        try { t = localStorage.getItem("freeman-theme"); } catch {}
+        const q = new URLSearchParams(location.search);
+        if (q.get("theme") === "day" || q.get("theme") === "night") t = q.get("theme");
+        if (t !== "day" && t !== "night") t = matchMedia("(prefers-color-scheme: light)").matches ? "day" : "night";
+        r.dataset.theme = t;
+        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "day" ? "#86dbe2" : "#0b1f3a");
+        try { if (q.has("peek") || sessionStorage.getItem("freeman-ui-hidden") === "1") r.dataset.uiHidden = "true"; } catch {}
+      })();
+    </script>
+    <ClientRouter fallback="swap" />
+  </head>
+  <body>
+    <canvas class="ocean" data-ocean aria-hidden="true" transition:persist="ocean"></canvas>
+    <a class="skip" href="#main">skip to content</a>
+
+    <button class="peek" type="button" data-ui-toggle aria-pressed="false" aria-label="Hide interface to watch the ocean" title="watch the ocean" transition:persist="peek">
+      <Icon name="eye" />
+    </button>
+    <p class="peek-hint" aria-hidden="true">
+      <span class="dive-only">click the water to dive · </span>esc to come back
+    </p>
+
+    <div class="site-shell">
+      <header class="topbar glass" transition:persist="topbar">
+        <a class="brand" href="/" aria-label={`${profile.name}, home`}>
+          <span class="brand-mark" aria-hidden="true">~</span>{profile.brand}
+        </a>
+        <div class="top-actions">
+          <a class="icon-btn" href={profile.links.github} target="_blank" rel="noopener" aria-label="GitHub"><Icon name="github" /></a>
+          <a class="icon-btn" href={profile.links.linkedin} target="_blank" rel="noopener" aria-label="LinkedIn"><Icon name="linkedin" /></a>
+          <button class="icon-btn kbd-btn" type="button" data-palette-open aria-label="Open command palette (/)"><kbd>/</kbd></button>
+          <button class="icon-btn theme-btn" type="button" data-theme-toggle aria-pressed="true" aria-label="Switch theme">
+            <span class="sun"><Icon name="sun" /></span>
+            <span class="moon"><Icon name="moon" /></span>
+          </button>
+          <button class="icon-btn peek-inline" type="button" data-ui-toggle aria-pressed="false" aria-label="Hide interface to watch the ocean" title="watch the ocean">
+            <Icon name="eye" />
+          </button>
+        </div>
+      </header>
+
+      <nav class="site-nav" aria-label="Primary">
+        {nav.map((n, i) => (
+          <a href={n.href} aria-current={isActive(n.href) ? "page" : undefined}>
+            <span class="nav-num">0{i + 1}</span>{n.label}
+          </a>
+        ))}
+      </nav>
+
+      <main id="main" tabindex="-1">
+        <slot />
+      </main>
+
+      <footer class="statusbar glass" transition:persist="statusbar">
+        <span class="crumb" data-crumb>~/ocean{path === "/" ? "/overview" : path}</span>
+        <span class="sea"><span class="sonar" aria-hidden="true"></span><span data-sea>sounding…</span> · <span data-depth>– m</span></span>
+        <button class="cmd-hint" type="button" data-palette-open><kbd>/</kbd> commands</button>
+        <span class="clock" data-clock>--:--:-- HKT</span>
+      </footer>
+      <p class="copyright">© {new Date().getFullYear()} {profile.name} · drawn live in your browser, a different sea on every visit</p>
+    </div>
+
+    <script>
+      import "../scripts/main";
+    </script>
+  </body>
+</html>

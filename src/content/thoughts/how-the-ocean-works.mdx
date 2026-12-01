@@ -1,0 +1,78 @@
+---
+title: "How the ocean behind this site works"
+description: "Seeded randomness, boids with a spatial hash, Poisson-disk kelp and spine-based swimming: the algorithms behind the procedural sea."
+date: 2026-12-02
+tags: ["algorithms", "web", "graphics"]
+draft: true
+---
+
+Every page of this site sits on top of a live ocean drawn on one `<canvas>`, with no
+graphics libraries. Here's how it works, from the dice roll to the swimming animation.
+
+## 1. One seed, one sea
+
+Each visit gets a 32-bit seed: an FNV-1a hash of a random token, or `?seed=` in the URL.
+That seed drives **Mulberry32**, a tiny pseudo-random generator: the same seed always gives
+the same sequence. So any sea can be shared or replayed, and a bug can be reproduced.
+
+`reroll` steps the seed by `0x9E3779B9` (2³²/φ). Because the golden ratio is the "most
+irrational" number, consecutive seeds spread evenly over the whole 32-bit range, so
+one sea looks nothing like the last.
+
+Each subsystem (flora, particles, animals) gets its own `fork()`ed generator. Adding
+a new kind of particle doesn't reshuffle where the sharks spawn.
+
+## 2. Choosing what lives here
+
+The seed first picks a **sea condition** by weighted random choice. Then each animal is
+picked with weight `rarity × habitat affinity × night bonus`. A grey reef shark is
+common on the reef and absent from the abyss. A blue whale is legendary (weight 0.5 against a
+common's 10) and only lives in open blue water.
+
+## 3. Schools: boids + a spatial hash
+
+Schools follow Craig Reynolds' **boids** rules: steer away from fish that are too close,
+match your neighbours' heading, drift toward their centre, and flee predators (including your
+cursor). The naive version checks every pair, which is **O(n²)**.
+
+Instead I bucket fish into a uniform grid each frame using a **counting sort**:
+count the fish per cell, take prefix sums to get each cell's start offset, then scatter
+the fish ids into one flat array. A neighbour query only touches the cells overlapping the
+search circle, so a whole flocking step is roughly **O(n)**, with zero allocations (all typed
+arrays). The same structure lights up bioluminescent plankton at night when anything
+swims through it.
+
+## 4. Storms in pseudo-3D
+
+Sardine bait balls and barracuda tornadoes fake 3D. Each fish orbits a shared centre at
+angle θ. Its depth is `z = sin θ`, which sets its size, brightness and draw order, and its
+body is foreshortened by `|sin θ|` when it swims toward or away from you. When a predator
+dives in, nearby fish get pushed outward, and a spring pulls them back. That's how the ball
+splits and re-forms during a feeding frenzy.
+
+## 5. Kelp and coral: Poisson-disk sampling
+
+Uniform random positions clump; grids look fake. **Bridson's Poisson-disk sampling**
+produces points that are never closer than a minimum distance but are otherwise random, in
+O(n) using a background grid where each cell holds at most one sample. A point's depth in
+the band picks its parallax layer (far / mid / near). Coral shapes grow by seeded recursive
+branching and are cached as `Path2D` objects.
+
+## 6. Swimming: a spine with a travelling wave
+
+Every animal is data: a thickness profile along a spine of 13 samples, plus fins and a tail.
+Swimming is a sine wave travelling down the spine, with amplitude growing toward the tail.
+The outline is the spine offset along its normals, so fins attached in the spine's local frame
+bend with the body. Adding a species means adding a catalogue entry, with no new drawing code.
+
+## 7. Diving
+
+In dive mode the world becomes several screens wide and up to 200 m deep. Diver physics is
+thrust plus exponential drag, which gives a natural top speed and a smooth glide.
+Freedivers float near the surface and sink deeper down, as real lungs compress.
+Scuba air use scales with ambient pressure (1 + depth/10 atm), so deep dives drain the tank
+faster, and there's a safety stop to make at 3–6 m.
+
+---
+
+*Source and tests: [github.com/freemantse](https://github.com/freemantse).*

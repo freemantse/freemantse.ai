@@ -1,0 +1,103 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Icon from "../components/Icon.astro";
+
+// Turnstile site keys are public. Dev uses Cloudflare's always-pass test key
+// (the real widget only accepts freemantse.ai).
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DEV ? "1x00000000000000000000AA" : "0x4AAAAAAGbZQnFF7qod0C1F");
+---
+
+<BaseLayout title="Contact" description="Get in touch with Freeman Tse.">
+  <section class="glass panel" aria-labelledby="c-title">
+    <h1 class="section-head" id="c-title"><span class="num">04</span>contact</h1>
+    <h2 style="margin:0;font-size:1.5rem;letter-spacing:-0.02em">establish_connection()</h2>
+    <p style="color:var(--ink-dim);margin:6px 0 20px">Internships, projects, ideas, or just to say hi.</p>
+
+    <form class="form" method="post" action="/api/contact" data-contact-form>
+      <div class="field">
+        <label for="name"><span class="n">01</span>name</label>
+        <input id="name" name="name" required maxlength="120" autocomplete="name" placeholder="Ada Lovelace" />
+      </div>
+      <div class="field">
+        <label for="email"><span class="n">02</span>email</label>
+        <input id="email" name="email" type="email" required maxlength="200" autocomplete="email" placeholder="ada@example.com" />
+      </div>
+      <div class="field">
+        <label for="message"><span class="n">03</span>message</label>
+        <textarea id="message" name="message" required maxlength="5000" placeholder="…"></textarea>
+      </div>
+      <div class="hp" aria-hidden="true">
+        <label>leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label>
+      </div>
+      <div class="cf-turnstile" data-sitekey={siteKey} data-theme="auto" data-size="flexible"></div>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <button class="btn primary" type="submit">send_message() <Icon name="arrow" size={15} /></button>
+        <p class="form-status" role="status" aria-live="polite" data-form-status></p>
+      </div>
+    </form>
+  </section>
+</BaseLayout>
+
+<script>
+  declare global {
+    interface Window {
+      turnstile?: { render: (el: Element, opts: Record<string, unknown>) => string; reset: (id?: string) => void };
+    }
+  }
+
+  function loadTurnstile(): Promise<void> {
+    if (window.turnstile) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.async = true;
+      s.onload = () => res();
+      s.onerror = () => rej(new Error("turnstile failed to load"));
+      document.head.append(s);
+    });
+  }
+
+  async function init() {
+    const form = document.querySelector<HTMLFormElement>("[data-contact-form]");
+    if (!form || form.dataset.ready) return;
+    form.dataset.ready = "1";
+    const status = form.querySelector<HTMLElement>("[data-form-status]")!;
+    const widget = form.querySelector(".cf-turnstile");
+    let widgetId: string | undefined;
+    try {
+      await loadTurnstile();
+      if (widget && window.turnstile) {
+        widgetId = window.turnstile.render(widget, {
+          sitekey: (widget as HTMLElement).dataset.sitekey,
+          theme: document.documentElement.dataset.theme === "day" ? "light" : "dark",
+          size: "flexible",
+        });
+      }
+    } catch {
+      status.textContent = "anti-spam check couldn't load. Please try again later.";
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+      btn.disabled = true;
+      status.dataset.state = "";
+      status.textContent = "transmitting…";
+      try {
+        const res = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { accept: "application/json" } });
+        const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+        if (!res.ok || !data.ok) throw new Error(data.error || `error ${res.status}`);
+        status.dataset.state = "ok";
+        status.textContent = "message_sent ✓ I'll get back to you soon.";
+        form.reset();
+      } catch (err) {
+        status.dataset.state = "err";
+        status.textContent = `${(err as Error).message}.`;
+      } finally {
+        btn.disabled = false;
+        window.turnstile?.reset(widgetId);
+      }
+    });
+  }
+  document.addEventListener("astro:page-load", init);
+</script>

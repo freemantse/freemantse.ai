@@ -1,0 +1,26 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const posts = (await getCollection("thoughts", ({ data }) => !data.draft)).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+---
+
+<BaseLayout title="Thoughts" description="Notes and write-ups by Freeman Tse.">
+  <section class="glass panel" aria-labelledby="t-title">
+    <h1 class="section-head" id="t-title"><span class="num">03</span>thoughts</h1>
+    <ul class="post-list">
+      {posts.map((p) => (
+        <li>
+          <a href={`/thoughts/${p.id}`}>
+            <time datetime={p.data.date.toISOString()}>{fmt(p.data.date)}</time>
+            <span class="t">{p.data.title}</span>
+            <span class="d">{p.data.description}</span>
+            <ul class="tags">{p.data.tags.map((t) => <li class="tag">{t}</li>)}</ul>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</BaseLayout>
+

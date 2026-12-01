@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "freemantse-ai",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-11-28",
+  "observability": { "enabled": true },
+  // Cloudflare creates the DNS records and TLS certificates for these on deploy.
+  "routes": [
+    { "pattern": "freemantse.ai", "custom_domain": true },
+    { "pattern": "www.freemantse.ai", "custom_domain": true }
+  ],
+  // Cloudflare Email Sending (no API key). Locked to one sender and one recipient,
+  // so the contact form can only ever email the site owner.
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "destination_address": "szeboktse@gmail.com",
+      "allowed_sender_addresses": ["contact@freemantse.ai"]
+    }
+  ],
+  // Secret (set with `npx wrangler secret put TURNSTILE_SECRET`, locally in .dev.vars).
+  "vars": {
+    "CONTACT_TO": "szeboktse@gmail.com",
+    "CONTACT_FROM": "contact@freemantse.ai"
+  }
+}

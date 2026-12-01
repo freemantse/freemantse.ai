@@ -1,0 +1,27 @@
+---
+import { getCollection, render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export async function getStaticPaths() {
+  const projects = await getCollection("projects", ({ data }) => !data.draft);
+  return projects.map((p) => ({ params: { slug: p.id }, props: { p } }));
+}
+const { p } = Astro.props;
+const { Content } = await render(p);
+---
+
+<BaseLayout title={p.data.title} description={p.data.description}>
+  <article class="glass panel">
+    <header class="post-head">
+      <a class="section-head" href="/projects" style="text-decoration:none"><span class="num">←</span>projects</a>
+      <h1>{p.data.title}</h1>
+      <p class="meta">
+        {p.data.date.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
+        {p.data.link && <> · <a href={p.data.link}>live</a></>}
+        {p.data.repo && <> · <a href={p.data.repo}>source</a></>}
+      </p>
+      <ul class="tags">{p.data.tags.map((t) => <li class="tag">{t}</li>)}</ul>
+    </header>
+    <div class="prose" style="margin-top:24px"><Content /></div>
+  </article>
+</BaseLayout>
