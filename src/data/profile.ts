@@ -98,21 +98,21 @@ export const achievements: Achievement[] = [
     result: "1st Runner-up",
     org: "Hong Kong Federation of Business Students",
     period: "Nov 2024 – Feb 2025",
-    detail: "2nd of ~100 teams with an AI strategy for AIA Group, backed by financial analysis, 50+ policyholder surveys and interviews with AIA leadership.",
+    detail: "Proposed an AI strategy for AIA Group, backed by 50+ policyholder surveys and interviews with AIA strategy head.",
   },
   {
     title: "Cathay Hackathon 2024",
     result: "Semi-Finalist",
     org: "Cathay Pacific",
     period: "Oct – Nov 2024",
-    detail: "Team EcoBite: a computer-vision system that analyses finished meal trays to track consumption and the biofuel potential of leftovers.",
+    detail: "Built a computer-vision system that analyses finished meal trays to track consumption and the biofuel potential of leftovers.",
   },
   {
     title: "GenAI Hackathon for the SDGs 2024",
     result: "Finalist",
     org: "Hong Kong Public Universities Alliance",
     period: "Sep – Oct 2024",
-    detail: "Team SilverTech.io: AI-driven user segmentation to improve social media content for the elderly.",
+    detail: "Used AI-driven user segmentation to improve social media content for the elderly.",
   },
 ];
 
