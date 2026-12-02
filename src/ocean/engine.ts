@@ -48,6 +48,19 @@ const CURSOR = {
   /** single animals (sharks, rays, whales…): shove strength (1 = full, 0 = none) and swipe-speed cap in px/s */
   animal: { force: 0.03, maxSpeed: 60 },
 };
+/**
+ * A finger on a touch screen: a softer cursor. Its body grows in over `grow` seconds
+ * (so a tap eases fish aside instead of snapping them out) and stays `linger` seconds
+ * after the finger lifts, then the finger is gone.
+ */
+const TOUCH = {
+  r: 24,
+  grow: 0.25,
+  linger: 0.6,
+  storm: { r: 70, k: 0.35 },
+  school: { r: 60, k: 0.03 },
+  animal: { force: 0.015, maxSpeed: 30 },
+};
 
 const ZONES: Record<Zone, [number, number]> = {
   surface: [0.02, 0.2],
@@ -89,8 +102,11 @@ export class Ocean {
   private raf = 0;
   private last = 0;
   private reduced: MediaQueryList;
-  /** cursor: world position (x, y), last screen position (sx, sy), screen velocity in px/s */
-  private pointer = { x: -1e4, y: -1e4, sx: -1e4, sy: -1e4, vx: 0, vy: 0, at: 0, active: false, mouse: false, t: 0 };
+  /**
+   * cursor: world position (x, y), last screen position (sx, sy), screen velocity in px/s;
+   * for a finger, whether it is down and when it touched down / lifted (engine time)
+   */
+  private pointer = { x: -1e4, y: -1e4, sx: -1e4, sy: -1e4, vx: 0, vy: 0, at: 0, active: false, mouse: false, t: 0, down: false, downT: 0, upT: 0 };
   frenzy: { x: number; y: number; r: number } | null = null;
   private frenzyT = 0;
   private frenzySchool: School | null = null;
@@ -131,6 +147,8 @@ export class Ocean {
     addEventListener("resize", this.onResize);
     addEventListener("pointermove", this.onPointer, { passive: true });
     addEventListener("pointerdown", this.onPointerDown, { passive: true });
+    addEventListener("pointerup", this.onPointerUp, { passive: true });
+    addEventListener("pointercancel", this.onPointerUp, { passive: true });
     document.documentElement.addEventListener("pointerleave", this.onPointerLeave);
     document.addEventListener("visibilitychange", this.onVisibility);
     this.reduced.addEventListener("change", () => this.kick());
@@ -181,18 +199,33 @@ export class Ocean {
     p.x = e.clientX + this.camX;
     p.y = e.clientY + this.camY;
     p.active = true;
-    // a finger isn't "there" between touches, so only a mouse or pen blocks animals
     p.mouse = e.pointerType !== "touch";
     p.t = this.time;
   };
 
-  private onPointerLeave = () => {
+  private onPointerLeave = (e: PointerEvent) => {
+    // a lifted finger also "leaves": let it linger instead (see TOUCH)
+    if (e.pointerType === "touch") return;
     this.pointer.active = false;
+  };
+
+  private onPointerUp = (e: PointerEvent) => {
+    if (e.pointerType !== "touch" || !this.pointer.down) return;
+    this.pointer.down = false;
+    this.pointer.upT = this.time;
   };
 
   private onPointerDown = (e: PointerEvent) => {
     const t = e.target as Element | null;
     if (t?.closest("a, button, input, textarea, select, dialog, label, [data-no-bubbles]")) return;
+    if (e.pointerType === "touch") {
+      // a tap is where the finger is now: no move event comes before it
+      const p = this.pointer;
+      p.active = false; // so the jump from the last touch doesn't count as a swipe
+      this.onPointer(e);
+      p.down = true;
+      p.downT = this.time;
+    }
     this.bubbles.burst(e.clientX + this.camX, e.clientY + this.camY, 10);
     this.kick();
   };
@@ -565,9 +598,11 @@ export class Ocean {
       c.huntLeft = this.rng.range(10, 20);
     }
 
-    // the cursor (ambient mode): fish flee it after it moves, and a mouse/pen cursor is
-    // a solid body that every animal, whales included, gets pushed out of
+    // the cursor (ambient mode): fish flee it after it moves, and it is a solid body that
+    // every animal, whales included, gets pushed out of. A finger is a softer cursor that
+    // only exists while it touches the screen and for a moment after.
     const p = this.pointer;
+    if (p.active && !p.mouse && !p.down && this.time - p.upT > TOUCH.linger) p.active = false;
     if (p.active) {
       p.x = p.sx + this.camX;
       p.y = p.sy + this.camY;
@@ -575,7 +610,9 @@ export class Ocean {
     }
     const ambient = this.mode === "ambient" && p.active;
     const cursorScares = ambient && this.time - p.t < 2.5;
-    const cursorBlocks = ambient && p.mouse;
+    const cursorBlocks = ambient;
+    const feel = p.mouse ? CURSOR : TOUCH;
+    const bodyR = p.mouse ? CURSOR_R : TOUCH.r * Math.min(1, (this.time - p.downT) / TOUCH.grow);
 
     // threats for fish: big animals, the cursor, the diver
     const th = this.threats;
@@ -585,9 +622,9 @@ export class Ocean {
     }
     // the cursor sits in one slot, swapped per school type below (storms react more)
     const cursorAt = cursorScares || cursorBlocks ? th.push({ x: p.x, y: p.y, r: 0, k: 0 }) - 1 : -1;
-    const hard = cursorBlocks ? CURSOR_R : 0;
-    const stormCursor: Threat = { x: p.x, y: p.y, r: CURSOR.storm.r, k: cursorScares ? CURSOR.storm.k : 0, hard };
-    const schoolCursor: Threat = { x: p.x, y: p.y, r: CURSOR.school.r, k: cursorScares ? CURSOR.school.k : 0, hard };
+    const hard = cursorBlocks ? bodyR : 0;
+    const stormCursor: Threat = { x: p.x, y: p.y, r: feel.storm.r, k: cursorScares ? feel.storm.k : 0, hard };
+    const schoolCursor: Threat = { x: p.x, y: p.y, r: feel.school.r, k: cursorScares ? feel.school.k : 0, hard };
     if (env.focus) th.push({ x: env.focus.x, y: env.focus.y, r: 150, k: 1, hard: this.hook ? this.hook.radius() : 0 });
 
     for (const c of this.creatures) c.update(dt, env);
@@ -599,10 +636,10 @@ export class Ocean {
     // and so does the cursor
     if (cursorBlocks) {
       // barely a nudge: still solid, but a fast swipe doesn't fling anything
-      const m = CURSOR.animal.maxSpeed;
+      const m = feel.animal.maxSpeed;
       const vx = Math.max(-m, Math.min(m, p.vx));
       const vy = Math.max(-m, Math.min(m, p.vy));
-      for (const c of this.creatures) c.pushFrom(p.x, p.y, CURSOR_R, vx, vy, CURSOR.animal.force);
+      for (const c of this.creatures) c.pushFrom(p.x, p.y, bodyR, vx, vy, feel.animal.force);
     }
     for (const s of this.schools) {
       if (cursorAt >= 0) th[cursorAt] = s instanceof VortexSchool ? stormCursor : schoolCursor;
