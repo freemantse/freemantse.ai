@@ -27,7 +27,10 @@ const fmt = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year: "
     <section class="glass panel empty" aria-labelledby="p-title">
       <div class="ping" aria-hidden="true"></div>
       <h1 id="p-title">no dives logged yet</h1>
-      <p>Projects will surface here soon. Meanwhile, the ocean behind this page is one. Press <kbd>/</kbd> and type <code>dive</code> to swim through it yourself.</p>
+      <p>
+        <span class="line">Projects will surface here soon. Meanwhile, the ocean behind this page is one.</span>
+        <span class="line dive-only">Press <kbd>/</kbd> and type <code>dive</code> to swim through it yourself.</span>
+      </p>
     </section>
   )}
 </BaseLayout>

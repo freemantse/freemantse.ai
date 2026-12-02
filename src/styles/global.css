@@ -846,8 +846,12 @@ html[data-diving="true"] .site-shell {
 }
 .empty p {
   margin: 8px auto 0;
-  max-width: 32em;
+  max-width: 42em;
   color: var(--ink-dim);
+}
+/* one sentence per line; each still wraps on its own when the panel is narrow */
+.empty p .line {
+  display: block;
 }
 
 /* ============ prose (thoughts) ============ */
