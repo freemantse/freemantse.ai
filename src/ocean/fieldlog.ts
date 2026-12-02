@@ -8,7 +8,9 @@ export interface LogEntry {
 
 export function readLog(): Record<string, LogEntry> {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || "{}");
+    const v: unknown = JSON.parse(localStorage.getItem(KEY) || "{}");
+    // anything but a plain object (null, an array, a number) means the saved log is corrupt
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, LogEntry>) : {};
   } catch {
     return {};
   }

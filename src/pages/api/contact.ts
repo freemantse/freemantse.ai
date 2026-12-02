@@ -10,9 +10,11 @@ import { env } from "cloudflare:workers";
 export const prerender = false;
 
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "x-content-type-options": "nosniff" } });
 
 const clean = (v: FormDataEntryValue | null, max: number) => String(v ?? "").replace(/\r/g, "").trim().slice(0, max);
+/** one line only: the name goes into the email's Subject and Reply-To headers */
+const oneLine = (s: string) => s.replace(/[\x00-\x1f\x7f]+/g, " ").trim();
 
 export const POST: APIRoute = async ({ request }) => {
   let form: FormData;
@@ -25,7 +27,7 @@ export const POST: APIRoute = async ({ request }) => {
   // bots fill every field; humans never see this one
   if (clean(form.get("website"), 200)) return json({ ok: true });
 
-  const name = clean(form.get("name"), 120);
+  const name = oneLine(clean(form.get("name"), 120));
   const email = clean(form.get("email"), 200);
   const message = clean(form.get("message"), 5000);
   if (!name || !email || message.length < 2) return json({ ok: false, error: "please fill in every field" }, 422);
