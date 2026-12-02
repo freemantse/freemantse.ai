@@ -349,6 +349,12 @@ html[data-diving="true"] .site-shell {
     display: none !important;
   }
 }
+/* the opposite: only where diving isn't available */
+@media (min-width: 940px) {
+  .mobile-only {
+    display: none !important;
+  }
+}
 /* where the centred header would collide with the corner button, the eye lives
    inside the header instead; the corner one only shows while the UI is hidden */
 .peek-inline {
@@ -524,11 +530,15 @@ html[data-diving="true"] .site-shell {
   border: 1px solid var(--border);
   color: var(--ink-dim);
 }
+/* the space before a badge (in the markup) is where it may wrap; the badge itself never splits */
 .badge {
   font-family: var(--mono);
   font-size: 0.72rem;
   color: var(--warm);
-  margin-left: 0.4em;
+  white-space: nowrap;
+}
+.keep {
+  white-space: nowrap;
 }
 
 /* timeline: bubble markers joined by a line, tiny bubbles rising from the newest item (others on hover) */
@@ -631,6 +641,11 @@ html[data-diving="true"] .site-shell {
 }
 
 /* education */
+/* the CGA always gets its own line under the degree, at every width */
+.edu h3 .badge {
+  display: block;
+  margin-top: 2px;
+}
 .edu .sub {
   margin-top: 2px;
   font-size: 0.92rem;

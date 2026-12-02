@@ -1,12 +1,15 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { achievements, education, experience, profile, skills } from "../data/profile";
+
+// on narrow screens the role wraps after its first part, keeping the rest on one line
+const [roleHead, ...roleRest] = profile.role.split(" · ");
 ---
 
 <BaseLayout>
   <section class="glass panel hero" aria-labelledby="hero-title">
     <h1 id="hero-title">{profile.name}</h1>
-    <p class="role">{profile.role}</p>
+    <p class="role">{roleHead}{roleRest.length > 0 && <>{" · "}<span class="keep">{roleRest.join(" · ")}</span></>}</p>
     <p class="lede">{profile.tagline}</p>
     <p class="meta">
       <span>⌖ {profile.location}</span>
@@ -35,7 +38,7 @@ import { achievements, education, experience, profile, skills } from "../data/pr
     <section class="glass panel" aria-labelledby="edu">
       <h2 class="section-head" id="edu"><span class="num">02</span>education</h2>
       <article class="entry edu">
-        <h3>{education.degree}<span class="badge">CGA {education.cga}</span></h3>
+        <h3>{education.degree}{" "}<span class="badge">CGA {education.cga}</span></h3>
         <p class="sub major">{education.extendedMajor}</p>
         <p class="sub">{education.program}</p>
         <p class="school">{education.school} <span class="when">· {education.period}</span></p>
@@ -70,7 +73,7 @@ import { achievements, education, experience, profile, skills } from "../data/pr
         <article class="entry">
           <span class="mark" aria-hidden="true"><span class="fizz"><i></i><i></i><i></i></span></span>
           <div class="entry-head">
-            <h3>{a.title}<span class="badge">{a.result}</span></h3>
+            <h3>{a.title}{" "}<span class="badge">{a.result}</span></h3>
             <span class="when">{a.period}</span>
           </div>
           <p>{a.detail}</p>
