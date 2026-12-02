@@ -238,13 +238,13 @@ class Session implements GameHook {
   private onKey = (e: KeyboardEvent) => {
     const k = e.key.toLowerCase();
     // ignore key auto-repeat for the one-shot keys: holding Esc must not end the
-    // dive and then instantly leave it, holding R/Enter must not chain restarts
-    if (e.repeat && (k === "escape" || k === "r" || k === "enter")) {
+    // dive and then instantly leave it, holding R/Enter/Space must not chain restarts
+    if (e.repeat && (k === "escape" || k === "r" || k === "enter" || k === " ")) {
       e.preventDefault();
       return;
     }
     if (this.ended) {
-      if (k === "r" || k === "enter") {
+      if (k === " " || k === "r" || k === "enter") {
         e.preventDefault();
         this.restart();
       } else if (k === "escape") {
@@ -387,8 +387,8 @@ class Session implements GameHook {
       </dl>
       ${names.length ? `<ul>${names.join("")}</ul>` : `<p class="sub">Nothing spotted this time. Swim close to animals to log them.</p>`}
       <div class="btns">
-        <button class="primary" type="button" data-act="again">dive again (R)</button>
-        <button type="button" data-act="exit">back to site (esc)</button>
+        <button class="primary" type="button" data-act="again">dive again <kbd>space</kbd></button>
+        <button type="button" data-act="exit">back to site <kbd>esc</kbd></button>
       </div>`;
     card.addEventListener("click", (e) => {
       const a = (e.target as HTMLElement).closest<HTMLElement>("[data-act]")?.dataset.act;

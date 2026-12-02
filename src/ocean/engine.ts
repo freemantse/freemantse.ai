@@ -33,6 +33,22 @@ export interface OceanStatus {
   species: string[];
 }
 
+/** radius of the cursor's solid "body" in ambient mode: animals touching it get pushed aside */
+const CURSOR_R = 28;
+/**
+ * How strongly the cursor moves marine life (ambient mode). r = how close (px) before
+ * fish react, k = how hard they flee (0 = ignore it). Storms keep the full swirl effect;
+ * everything else only gets a faint nudge.
+ */
+const CURSOR = {
+  /** sardine bait balls and barracuda tornadoes */
+  storm: { r: 75, k: 0.7 },
+  /** ordinary schools of fish */
+  school: { r: 70, k: 0.04 },
+  /** single animals (sharks, rays, whales…): shove strength (1 = full, 0 = none) and swipe-speed cap in px/s */
+  animal: { force: 0.03, maxSpeed: 60 },
+};
+
 const ZONES: Record<Zone, [number, number]> = {
   surface: [0.02, 0.2],
   upper: [0.06, 0.45],
@@ -73,7 +89,8 @@ export class Ocean {
   private raf = 0;
   private last = 0;
   private reduced: MediaQueryList;
-  private pointer = { x: -1e4, y: -1e4, active: false, t: 0 };
+  /** cursor: world position (x, y), last screen position (sx, sy), screen velocity in px/s */
+  private pointer = { x: -1e4, y: -1e4, sx: -1e4, sy: -1e4, vx: 0, vy: 0, at: 0, active: false, mouse: false, t: 0 };
   frenzy: { x: number; y: number; r: number } | null = null;
   private frenzyT = 0;
   private frenzySchool: School | null = null;
@@ -114,6 +131,7 @@ export class Ocean {
     addEventListener("resize", this.onResize);
     addEventListener("pointermove", this.onPointer, { passive: true });
     addEventListener("pointerdown", this.onPointerDown, { passive: true });
+    document.documentElement.addEventListener("pointerleave", this.onPointerLeave);
     document.addEventListener("visibilitychange", this.onVisibility);
     this.reduced.addEventListener("change", () => this.kick());
     this.kick();
@@ -146,10 +164,30 @@ export class Ocean {
   };
 
   private onPointer = (e: PointerEvent) => {
-    this.pointer.x = e.clientX + this.camX;
-    this.pointer.y = e.clientY + this.camY;
-    this.pointer.active = true;
-    this.pointer.t = this.time;
+    const p = this.pointer;
+    const dt = (e.timeStamp - p.at) / 1000;
+    if (p.active && dt > 0 && dt < 0.1) {
+      // smoothed cursor speed: how hard it shoves the animals it hits
+      const k = Math.min(1, dt * 25);
+      p.vx += ((e.clientX - p.sx) / dt - p.vx) * k;
+      p.vy += ((e.clientY - p.sy) / dt - p.vy) * k;
+    } else {
+      p.vx = 0;
+      p.vy = 0;
+    }
+    p.sx = e.clientX;
+    p.sy = e.clientY;
+    p.at = e.timeStamp;
+    p.x = e.clientX + this.camX;
+    p.y = e.clientY + this.camY;
+    p.active = true;
+    // a finger isn't "there" between touches, so only a mouse or pen blocks animals
+    p.mouse = e.pointerType !== "touch";
+    p.t = this.time;
+  };
+
+  private onPointerLeave = () => {
+    this.pointer.active = false;
   };
 
   private onPointerDown = (e: PointerEvent) => {
@@ -318,7 +356,7 @@ export class Ocean {
   }
 
   sizeFor(def: CreatureDef, layer: number) {
-    return this.unit * 88 * Math.pow(def.length, 0.6) * LAYER_SCALE[layer];
+    return this.unit * 88 * Math.pow(def.length, 0.6) * (def.scale ?? 1) * LAYER_SCALE[layer];
   }
 
   /** Spawns a creature (and its pod). Returns its weight against the budget. */
@@ -527,13 +565,29 @@ export class Ocean {
       c.huntLeft = this.rng.range(10, 20);
     }
 
-    // threats for fish: big animals, the cursor (if it moved recently), the diver
+    // the cursor (ambient mode): fish flee it after it moves, and a mouse/pen cursor is
+    // a solid body that every animal, whales included, gets pushed out of
+    const p = this.pointer;
+    if (p.active) {
+      p.x = p.sx + this.camX;
+      p.y = p.sy + this.camY;
+      if (this.time - p.t > 0.1) p.vx = p.vy = 0; // the mouse is resting
+    }
+    const ambient = this.mode === "ambient" && p.active;
+    const cursorScares = ambient && this.time - p.t < 2.5;
+    const cursorBlocks = ambient && p.mouse;
+
+    // threats for fish: big animals, the cursor, the diver
     const th = this.threats;
     th.length = 0;
     for (const c of this.creatures) {
       if (c.size > 50) th.push({ x: c.x, y: c.y, r: c.size * 0.55 + 30, k: c.def.predator ? 1 : 0.5 });
     }
-    if (this.mode === "ambient" && this.pointer.active && this.time - this.pointer.t < 2.5) th.push({ x: this.pointer.x, y: this.pointer.y, r: 110, k: 0.9 });
+    // the cursor sits in one slot, swapped per school type below (storms react more)
+    const cursorAt = cursorScares || cursorBlocks ? th.push({ x: p.x, y: p.y, r: 0, k: 0 }) - 1 : -1;
+    const hard = cursorBlocks ? CURSOR_R : 0;
+    const stormCursor: Threat = { x: p.x, y: p.y, r: CURSOR.storm.r, k: cursorScares ? CURSOR.storm.k : 0, hard };
+    const schoolCursor: Threat = { x: p.x, y: p.y, r: CURSOR.school.r, k: cursorScares ? CURSOR.school.k : 0, hard };
     if (env.focus) th.push({ x: env.focus.x, y: env.focus.y, r: 150, k: 1, hard: this.hook ? this.hook.radius() : 0 });
 
     for (const c of this.creatures) c.update(dt, env);
@@ -542,7 +596,18 @@ export class Ocean {
       const R = this.hook.radius();
       for (const c of this.creatures) c.pushFrom(env.focus.x, env.focus.y, R, env.focus.vx, env.focus.vy);
     }
-    for (const s of this.schools) s.update(dt, env, th, this.time);
+    // and so does the cursor
+    if (cursorBlocks) {
+      // barely a nudge: still solid, but a fast swipe doesn't fling anything
+      const m = CURSOR.animal.maxSpeed;
+      const vx = Math.max(-m, Math.min(m, p.vx));
+      const vy = Math.max(-m, Math.min(m, p.vy));
+      for (const c of this.creatures) c.pushFrom(p.x, p.y, CURSOR_R, vx, vy, CURSOR.animal.force);
+    }
+    for (const s of this.schools) {
+      if (cursorAt >= 0) th[cursorAt] = s instanceof VortexSchool ? stormCursor : schoolCursor;
+      s.update(dt, env, th, this.time);
+    }
 
     // hunting predators actually eat: fish near the mouth disappear in a puff of bubbles
     for (const c of this.creatures) {

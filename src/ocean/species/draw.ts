@@ -441,22 +441,29 @@ export const finlets = (from: number, to: number, count: number): Extra => (ctx,
   ctx.stroke();
 };
 
-/** hammerhead: a short vertical blade at the nose (the cephalofoil, side-on) */
+/** hammerhead: a short vertical blade on the front of the head (the cephalofoil, side-on).
+ * Its back edge is the blunt head's front edge, so the two don't overlap and only the
+ * hammer shows at the front. */
 export const hammer: Extra = (ctx, g, look) => {
-  const f = g.frame(0.02);
-  const h = g.L * 0.075;
-  const w = g.L * 0.03;
-  const cx = f.x - f.dx * g.L * 0.01;
-  const cy = f.y - f.dy * g.L * 0.01;
+  const f = g.frame(0);
+  const h = g.L * 0.09; // reach above the spine (below it is 0.6 h)
+  const w = g.L * 0.055; // how far it sticks out ahead of the head
+  // point `fwd` ahead of the head front, `up` above the spine
+  const pt = (fwd: number, up: number): [number, number] => [f.x - f.dx * fwd + f.nx * up, f.y - f.dy * fwd + f.ny * up];
   ctx.beginPath();
-  ctx.moveTo(cx + f.nx * h, cy + f.ny * h);
-  ctx.quadraticCurveTo(cx - f.dx * w + f.nx * h * 0.2, cy - f.dy * w + f.ny * h * 0.2, cx - f.nx * h * 0.6, cy - f.ny * h * 0.6);
-  ctx.lineTo(cx + f.dx * w * 1.6 - f.nx * h * 0.2, cy + f.dy * w * 1.6 - f.ny * h * 0.2);
-  ctx.lineTo(cx + f.dx * w * 1.6 + f.nx * h * 0.6, cy + f.dy * w * 1.6 + f.ny * h * 0.6);
+  ctx.moveTo(...pt(0, f.top));
+  ctx.lineTo(...pt(w * 0.35, h));
+  ctx.quadraticCurveTo(...pt(w * 1.5, h * 0.2), ...pt(w * 0.3, -h * 0.6));
+  ctx.lineTo(...pt(0, -f.bot));
   ctx.closePath();
   paint(ctx, look, look.fill, 0.9);
+  // an eye at each end of the hammer
+  const r = Math.max(1, g.L * 0.006);
   ctx.beginPath();
-  ctx.arc(cx + f.nx * h * 0.82, cy + f.ny * h * 0.82, Math.max(1, g.L * 0.006), 0, Math.PI * 2);
+  ctx.arc(...pt(w * 0.4, h * 0.8), r, 0, Math.PI * 2);
+  const [bx, by] = pt(w * 0.38, -h * 0.45);
+  ctx.moveTo(bx + r, by);
+  ctx.arc(bx, by, r, 0, Math.PI * 2);
   ctx.fillStyle = look.stroke;
   ctx.fill();
 };

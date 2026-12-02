@@ -502,9 +502,22 @@ html[data-diving="true"] .site-shell {
   padding: 0;
   list-style: none;
 }
+/* tag rows inside an entry: undo the bullet-list indent and the stacked-item gap
+   (.entry li + li) so every pill sits on one baseline, flush with the heading */
+.entry .tags {
+  margin: 12px 0 0;
+  padding-left: 0;
+  align-items: center;
+}
+.entry .tags > li + li {
+  margin-top: 0;
+}
 .tag {
+  display: inline-flex;
+  align-items: center;
   font-family: var(--mono);
   font-size: 0.72rem;
+  line-height: 1.5;
   padding: 2px 9px;
   border-radius: 999px;
   background: var(--chip);
@@ -632,6 +645,40 @@ html[data-diving="true"] .site-shell {
 .edu .school {
   margin-top: 10px;
   color: var(--ink);
+}
+/* scholarships & awards: a warm rule echoing the major line, so honours read apart from tags */
+.edu .honours {
+  margin-top: 14px;
+  padding-left: 10px;
+  border-left: 2px solid var(--warm);
+  /* type scales with the card so the longest line (ITS · 2026 – 2027, ~94% of the
+     width at these ratios) stays on one line; the rem floors let tiny phones wrap */
+  container-type: inline-size;
+}
+.edu .honours-k {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--warm);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.edu .honours ul {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.edu .honours li {
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-size: clamp(0.78rem, 3.6cqi, 0.88rem);
+  font-weight: 600;
+}
+.edu .honours-year {
+  font-family: var(--mono);
+  font-size: clamp(0.66rem, 3.05cqi, 0.74rem);
+  font-weight: 400;
+  color: var(--ink-faint);
+  white-space: nowrap;
 }
 
 .grid-2 {
@@ -860,6 +907,10 @@ html[data-theme="day"] .prose pre {
   height: 1px;
   background: var(--border);
   margin: 2.4em 0;
+}
+/* a closing line marks the end of a thought, with a little breathing room below it */
+.prose > hr:last-child {
+  margin: 2.2em 0 1.1em;
 }
 .post-head h1 {
   margin: 6px 0 0;
@@ -1277,6 +1328,14 @@ html[data-theme="day"] .form-status[data-state="err"] {
   background: #72f2e2;
   color: #032a2a;
   border-color: #72f2e2;
+}
+/* key caps inside the buttons take the button's own colours */
+.dive-card button kbd {
+  margin-left: 6px;
+  color: inherit;
+  background: none;
+  border-color: currentColor;
+  opacity: 0.75;
 }
 
 @media (prefers-reduced-motion: reduce) {

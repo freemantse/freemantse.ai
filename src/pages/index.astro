@@ -39,7 +39,14 @@ import { achievements, education, experience, profile, skills } from "../data/pr
         <p class="sub major">{education.extendedMajor}</p>
         <p class="sub">{education.program}</p>
         <p class="school">{education.school} <span class="when">· {education.period}</span></p>
-        <ul class="tags">{education.notes.map((n) => <li class="tag">{n}</li>)}</ul>
+        <div class="honours">
+          <span class="honours-k">scholarships &amp; awards</span>
+          <ul>
+            {education.honours.map((h) => (
+              <li>{h.name} <span class="honours-year">· {h.year}</span></li>
+            ))}
+          </ul>
+        </div>
       </article>
     </section>
 

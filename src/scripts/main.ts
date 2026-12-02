@@ -32,15 +32,29 @@ document.addEventListener("click", (e) => {
   }
   if (t?.closest("[data-dive]")) {
     document.dispatchEvent(new CustomEvent("ocean:dive"));
-    return;
   }
-  // with the UI hidden, clicking open water starts a dive (desktop)
-  if (root.dataset.uiHidden === "true" && !t?.closest("a, button, input, textarea, select, dialog, .site-shell, .dive-hud") && canDive() && getOcean()?.mode === "ambient") {
-    document.dispatchEvent(new CustomEvent("ocean:dive"));
-  }
+  // clicking the water only makes bubbles (the ocean engine handles that); Space starts a dive
 });
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && root.dataset.uiHidden === "true" && getOcean()?.mode === "ambient") setUiHidden(false);
+});
+
+// ---------------- Space: start a dive (desktop, interface hidden only) ----------------
+// With the interface showing, Space keeps its normal job (scrolling, typing in the palette).
+document.addEventListener("keydown", (e) => {
+  if (e.key !== " " || e.repeat || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (root.dataset.uiHidden !== "true") return;
+  // leave Space alone where it already means something: typing, buttons, links, open dialogs
+  // (the eye button is the exception: it keeps focus after being clicked, so Space would
+  // "click" it again and bring the interface back instead of diving)
+  const t = e.target as Element | null;
+  const eye = t?.closest<HTMLElement>("[data-ui-toggle]");
+  if (!eye && t?.closest("input, textarea, select, button, a, summary, [contenteditable], [role=button], dialog")) return;
+  if (document.querySelector("dialog[open]")) return;
+  if (!canDive() || getOcean()?.mode !== "ambient") return;
+  e.preventDefault();
+  eye?.blur(); // a focused button would still fire its click on keyup
+  document.dispatchEvent(new CustomEvent("ocean:dive"));
 });
 
 // ---------------- command palette ----------------

@@ -23,7 +23,12 @@ export const education = {
   extendedMajor: "Extended Major in Artificial Intelligence",
   period: "2024 – 2029 (expected)",
   cga: "3.82",
-  notes: ["Dean's List", "Innovation and Technology Scholarship 2026", "HKIE Scholarship", "AIA Scholarship"],
+  honours: [
+    { name: "Innovation and Technology Scholarship", year: "2026 – 2027" },
+    { name: "HKIE Scholarship", year: "2024 – present" },
+    { name: "AIA Scholarship", year: "2024 – present" },
+    { name: "Dean's List", year: "2024 – present" },
+  ],
   coursework: [
     "Design & Analysis of Algorithms",
     "OOP & Data Structures",

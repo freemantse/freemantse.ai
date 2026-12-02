@@ -45,6 +45,8 @@ export interface CreatureDef extends Base {
   kind: "creature";
   /** body length in metres (wingspan for rays) */
   length: number;
+  /** extra on-screen size multiplier on top of `length` (default 1): makes the giants feel giant */
+  scale?: number;
   /** cruise speed in body lengths per second */
   cruise: number;
   /** tail beats per second */
@@ -117,12 +119,16 @@ const sharkBody = (o: {
   extras?: Parameters<typeof profile>[0]["extras"];
   secondDorsal?: number;
   wave?: number;
+  /** how far the snout pokes forward (0 = blunt) */
+  nose?: number;
+  /** draw the usual eye on the side of the head (the hammerhead's are on its hammer) */
+  eye?: boolean;
 }) =>
   profile({
     top: o.top ?? SHARK_TOP,
     bottom: o.bottom ?? SHARK_BOT,
     wave: { amp: o.wave ?? 0.045, from: 0.25, k: 2.2 },
-    nose: 0.035,
+    nose: o.nose ?? 0.035,
     tail: { pts: o.tail ?? SHARK_TAIL, flap: 0.32, bulge: 0.06, tone: o.tone === "tipDark" || o.tone === "tipLight" ? undefined : o.tone },
     fins: [
       pectoral(0.3, o.pecLen ?? 0.13, o.tone),
@@ -131,7 +137,7 @@ const sharkBody = (o: {
       pelvic(0.6),
       pelvic(0.8, 0.025),
     ],
-    eye: { at: 0.09, v: 0.25, r: 0.008 },
+    eye: o.eye === false ? undefined : { at: 0.09, v: 0.25, r: 0.008 },
     extras: [gills(0.17, 5, 0.022), mouth(0.05, 0.07, -0.55, 0.15), ...(o.extras ?? [])],
   });
 
@@ -142,21 +148,26 @@ export const SPECIES: SpeciesDef[] = [
   {
     kind: "creature", id: "great-white", name: "great white shark", latin: "Carcharodon carcharias", group: "shark",
     rarity: "rare", habitats: { blue: 1, kelp: 1.2, storm: 0.8 }, zone: "mid",
-    length: 5, cruise: 0.2, beat: 0.7, behaviour: "transient", reaction: "curious", predator: true,
+    length: 5, scale: 1.12, cruise: 0.2, beat: 0.7, behaviour: "transient", reaction: "curious", predator: true,
     fact: "Warm-bodied: it keeps its swimming muscles warmer than the water around it.",
     draw: sharkBody({ dorsalH: 0.14, top: [0, 0.06, 0.092, 0.104, 0.098, 0.08, 0.056, 0.034, 0.017] }),
   },
   {
     kind: "creature", id: "hammerhead", name: "scalloped hammerhead", latin: "Sphyrna lewini", group: "shark",
     rarity: "uncommon", habitats: { blue: 1.5, reef: 1 }, zone: "mid", pod: [1, 4],
-    length: 3.2, cruise: 0.28, beat: 0.9, behaviour: "transient", reaction: "shy",
+    length: 3.2, scale: 1.07, cruise: 0.28, beat: 0.9, behaviour: "transient", reaction: "shy",
     fact: "Its wide head spreads out electroreceptors to sweep the seabed like a metal detector.",
-    draw: sharkBody({ dorsalH: 0.16, extras: [hammer] }),
+    // blunt head that ends behind the hammer, so only the hammer shows at the front
+    draw: sharkBody({
+      dorsalH: 0.16, nose: 0, eye: false, extras: [hammer],
+      top: [0.03, 0.055, 0.08, 0.092, 0.088, 0.072, 0.054, 0.034, 0.017],
+      bottom: [0.025, 0.045, 0.066, 0.076, 0.07, 0.056, 0.04, 0.025, 0.013],
+    }),
   },
   {
     kind: "creature", id: "whale-shark", name: "whale shark", latin: "Rhincodon typus", group: "shark",
     rarity: "rare", habitats: { blue: 1, reef: 0.6 }, zone: "upper",
-    length: 11, cruise: 0.09, beat: 0.35, behaviour: "transient", reaction: "ignore", maxPitch: 0.25,
+    length: 11, scale: 1.18, cruise: 0.09, beat: 0.35, behaviour: "transient", reaction: "ignore", maxPitch: 0.25,
     fact: "The biggest fish alive, and it lives on plankton.",
     draw: profile({
       top: [0.03, 0.07, 0.09, 0.095, 0.088, 0.072, 0.052, 0.033, 0.016],
@@ -171,14 +182,14 @@ export const SPECIES: SpeciesDef[] = [
   {
     kind: "creature", id: "tiger", name: "tiger shark", latin: "Galeocerdo cuvier", group: "shark",
     rarity: "uncommon", habitats: { reef: 1, blue: 0.6 }, night: 1.6, zone: "mid",
-    length: 4, cruise: 0.18, beat: 0.6, behaviour: "patrol", reaction: "curious", predator: true,
+    length: 4, scale: 1.1, cruise: 0.18, beat: 0.6, behaviour: "patrol", reaction: "curious", predator: true,
     fact: "Nicknamed the ocean's dustbin because it eats almost anything.",
     draw: sharkBody({ dorsalH: 0.12, extras: [stripes(0.3, 0.85, 12)] }),
   },
   {
     kind: "creature", id: "thresher", name: "thresher shark", latin: "Alopias vulpinus", group: "shark",
     rarity: "rare", habitats: { blue: 1.5, storm: 0.5, twilight: 0.6 }, zone: "mid",
-    length: 3, cruise: 0.25, beat: 0.8, behaviour: "transient", reaction: "shy", predator: true,
+    length: 3, scale: 1.07, cruise: 0.25, beat: 0.8, behaviour: "transient", reaction: "shy", predator: true,
     fact: "Stuns sardines with whip-like slaps of its huge tail.",
     draw: profile({
       top: SHARK_TOP, bottom: SHARK_BOT, wave: { amp: 0.05, from: 0.25, k: 2.2 }, nose: 0.03,
@@ -191,7 +202,7 @@ export const SPECIES: SpeciesDef[] = [
   {
     kind: "creature", id: "bull", name: "bull shark", latin: "Carcharhinus leucas", group: "shark",
     rarity: "uncommon", habitats: { reef: 1, storm: 0.4 }, zone: "lower",
-    length: 2.6, cruise: 0.24, beat: 0.8, behaviour: "patrol", reaction: "curious", predator: true,
+    length: 2.6, scale: 1.05, cruise: 0.24, beat: 0.8, behaviour: "patrol", reaction: "curious", predator: true,
     fact: "Copes with fresh water and has been found thousands of kilometres up rivers.",
     draw: sharkBody({
       dorsalH: 0.12,
@@ -202,14 +213,14 @@ export const SPECIES: SpeciesDef[] = [
   {
     kind: "creature", id: "lemon", name: "lemon shark", latin: "Negaprion brevirostris", group: "shark",
     rarity: "uncommon", habitats: { reef: 1.5 }, zone: "lower", pod: [1, 3],
-    length: 2.8, cruise: 0.22, beat: 0.7, behaviour: "patrol", reaction: "shy",
+    length: 2.8, scale: 1.05, cruise: 0.22, beat: 0.7, behaviour: "patrol", reaction: "shy",
     fact: "Females return to the nursery where they were born to give birth.",
     draw: sharkBody({ dorsalH: 0.09, secondDorsal: 0.075 }),
   },
   {
     kind: "creature", id: "nurse", name: "nurse shark", latin: "Ginglymostoma cirratum", group: "shark",
     rarity: "common", habitats: { reef: 2 }, night: 1.4, zone: "bottom",
-    length: 2.6, cruise: 0.12, beat: 0.45, behaviour: "bottom", reaction: "ignore", maxPitch: 0.15,
+    length: 2.6, scale: 1.05, cruise: 0.12, beat: 0.45, behaviour: "bottom", reaction: "ignore", maxPitch: 0.15,
     fact: "Can lie still on the seabed and pump water over its gills.",
     draw: profile({
       top: [0.02, 0.055, 0.075, 0.08, 0.075, 0.062, 0.045, 0.03, 0.018],
@@ -245,7 +256,7 @@ export const SPECIES: SpeciesDef[] = [
   {
     kind: "creature", id: "guitarfish", name: "giant guitarfish", latin: "Rhynchobatus djiddensis", group: "ray",
     rarity: "uncommon", habitats: { reef: 1.2 }, zone: "bottom",
-    length: 2.5, cruise: 0.18, beat: 0.6, behaviour: "bottom", reaction: "shy", maxPitch: 0.15,
+    length: 2.5, scale: 1.05, cruise: 0.18, beat: 0.6, behaviour: "bottom", reaction: "shy", maxPitch: 0.15,
     fact: "A ray with a shark's tail. It swims with that tail, not with its wings.",
     draw: profile({
       top: [0, 0.025, 0.04, 0.05, 0.055, 0.05, 0.04, 0.028, 0.016],
@@ -266,7 +277,7 @@ export const SPECIES: SpeciesDef[] = [
   {
     kind: "creature", id: "blue-whale", name: "blue whale", latin: "Balaenoptera musculus", group: "whale",
     rarity: "legendary", habitats: { blue: 1 }, zone: "upper",
-    length: 25, cruise: 0.05, beat: 0.18, behaviour: "transient", reaction: "ignore", maxPitch: 0.15,
+    length: 25, scale: 1.2, cruise: 0.05, beat: 0.18, behaviour: "transient", reaction: "ignore", maxPitch: 0.15,
     fact: "The largest animal known to have ever lived.",
     draw: profile({
       top: [0.01, 0.042, 0.058, 0.064, 0.062, 0.054, 0.042, 0.028, 0.012],
@@ -281,7 +292,7 @@ export const SPECIES: SpeciesDef[] = [
   {
     kind: "creature", id: "humpback", name: "humpback whale", latin: "Megaptera novaeangliae", group: "whale",
     rarity: "rare", habitats: { blue: 1.5, storm: 0.8 }, zone: "upper", pod: [1, 2],
-    length: 14, cruise: 0.07, beat: 0.25, behaviour: "transient", reaction: "ignore", maxPitch: 0.3,
+    length: 14, scale: 1.15, cruise: 0.07, beat: 0.25, behaviour: "transient", reaction: "ignore", maxPitch: 0.3,
     fact: "Its pectoral fins can be a third as long as its body.",
     draw: profile({
       top: [0.02, 0.06, 0.08, 0.088, 0.084, 0.07, 0.052, 0.033, 0.014],
@@ -308,7 +319,7 @@ export const SPECIES: SpeciesDef[] = [
   {
     kind: "creature", id: "sperm-whale", name: "sperm whale", latin: "Physeter macrocephalus", group: "whale",
     rarity: "rare", habitats: { twilight: 2, blue: 0.8, abyss: 0.5 }, zone: "mid", pod: [1, 3],
-    length: 15, cruise: 0.07, beat: 0.25, behaviour: "transient", reaction: "ignore", maxPitch: 0.4, special: "vertical-sleep",
+    length: 15, scale: 1.18, cruise: 0.07, beat: 0.25, behaviour: "transient", reaction: "ignore", maxPitch: 0.4, special: "vertical-sleep",
     fact: "Dives past 1,000 m to hunt squid, and naps hanging vertically in the water.",
     draw: profile({
       top: [0.1, 0.11, 0.11, 0.1, 0.085, 0.065, 0.045, 0.028, 0.012],
@@ -337,7 +348,7 @@ export const SPECIES: SpeciesDef[] = [
   {
     kind: "creature", id: "orca", name: "orca", latin: "Orcinus orca", group: "whale",
     rarity: "rare", habitats: { blue: 1.2, storm: 1, kelp: 0.5 }, zone: "upper", pod: [3, 6],
-    length: 7, cruise: 0.16, beat: 0.55, behaviour: "transient", reaction: "curious", predator: true, maxPitch: 0.35,
+    length: 7, scale: 1.18, cruise: 0.16, beat: 0.55, behaviour: "transient", reaction: "curious", predator: true, maxPitch: 0.35,
     fact: "Really the largest member of the dolphin family.",
     draw: profile({
       top: [0.01, 0.065, 0.09, 0.098, 0.092, 0.075, 0.054, 0.033, 0.014],
@@ -403,14 +414,14 @@ export const SPECIES: SpeciesDef[] = [
   {
     kind: "creature", id: "manta", name: "reef manta ray", latin: "Mobula alfredi", group: "ray",
     rarity: "uncommon", habitats: { reef: 1.5, blue: 1 }, zone: "upper",
-    length: 4, cruise: 0.15, beat: 0.35, behaviour: "patrol", reaction: "curious", maxPitch: 0.35, special: "barrel-roll",
+    length: 4, scale: 1.12, cruise: 0.15, beat: 0.35, behaviour: "patrol", reaction: "curious", maxPitch: 0.35, special: "barrel-roll",
     fact: "Has one of the largest brains, for its body size, of any fish.",
     draw: ray({ span: 1, bodyLen: 0.45, sweep: 0.1, tail: 0.35, cephalic: true, flapAmp: 0.22 }),
   },
   {
     kind: "creature", id: "eagle-ray", name: "spotted eagle ray", latin: "Aetobatus narinari", group: "ray",
     rarity: "uncommon", habitats: { reef: 1.5, blue: 0.5 }, zone: "mid", pod: [2, 5],
-    length: 2, cruise: 0.3, beat: 0.5, behaviour: "transient", reaction: "shy", maxPitch: 0.35,
+    length: 2, scale: 1.05, cruise: 0.3, beat: 0.5, behaviour: "transient", reaction: "shy", maxPitch: 0.35,
     fact: "Sometimes leaps clean out of the water.",
     draw: ray({ span: 1, bodyLen: 0.4, sweep: 0.2, tail: 0.9, snout: true, spots: true, flapAmp: 0.2 }),
   },
@@ -426,14 +437,14 @@ export const SPECIES: SpeciesDef[] = [
   {
     kind: "creature", id: "mola", name: "ocean sunfish (mola mola)", latin: "Mola mola", group: "fish",
     rarity: "rare", habitats: { blue: 2, kelp: 0.8, storm: 1, reef: 0.2 }, zone: "upper",
-    length: 2.2, cruise: 0.12, beat: 0.6, behaviour: "drift", reaction: "ignore", maxPitch: 0.2,
+    length: 2.2, scale: 1.07, cruise: 0.12, beat: 0.6, behaviour: "drift", reaction: "ignore", maxPitch: 0.2,
     fact: "The heaviest bony fish. It basks on its side at the surface.",
     draw: mola,
   },
   {
     kind: "creature", id: "swordfish", name: "swordfish", latin: "Xiphias gladius", group: "fish",
     rarity: "rare", habitats: { blue: 1.5, twilight: 1.5 }, night: 1.3, zone: "mid",
-    length: 3, cruise: 0.4, beat: 1.4, behaviour: "transient", reaction: "shy", predator: true,
+    length: 3, scale: 1.07, cruise: 0.4, beat: 1.4, behaviour: "transient", reaction: "shy", predator: true,
     fact: "Warms its eyes and brain so it can see in cold, deep water.",
     draw: profile({
       top: [0, 0.05, 0.075, 0.08, 0.072, 0.058, 0.04, 0.024, 0.01],

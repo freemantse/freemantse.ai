@@ -394,7 +394,7 @@ export class Creature {
    * capsules along the heading, round ones (mola, rays, jellies…) circles. On
    * overlap the animal is moved out of the way and given a shove.
    */
-  pushFrom(dx: number, dy: number, R: number, dvx: number, dvy: number) {
+  pushFrom(dx: number, dy: number, R: number, dvx: number, dvy: number, force = 1) {
     const round = this.def.upright || ROUND.has(this.def.id);
     let qx = this.x;
     let qy = this.y;
@@ -420,7 +420,7 @@ export class Creature {
     this.x += nx * overlap;
     this.y += ny * overlap;
     const into = Math.max(0, dvx * nx + dvy * ny);
-    const shove = 50 + into * 0.9 + overlap * 6;
+    const shove = (50 + into * 0.9 + overlap * 6) * force;
     this.vx += nx * shove;
     this.vy += ny * shove;
     this.bumpT = 0.9;
