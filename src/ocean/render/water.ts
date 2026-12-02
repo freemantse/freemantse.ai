@@ -28,7 +28,6 @@ export function drawBackground(ctx: CanvasRenderingContext2D, v: View) {
     g.addColorStop(1, rgb(s1));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, v.w, top + 1);
-    if (v.theme === "night") drawMoon(ctx, v, top);
   }
   const g = ctx.createLinearGradient(0, top, 0, v.h);
   const steps = 5;
@@ -38,22 +37,6 @@ export function drawBackground(ctx: CanvasRenderingContext2D, v: View) {
   }
   ctx.fillStyle = g;
   ctx.fillRect(0, top, v.w, v.h - top);
-}
-
-function drawMoon(ctx: CanvasRenderingContext2D, v: View, top: number) {
-  const x = v.w * 0.78 - v.camX * 0.02;
-  const y = Math.min(top * 0.45, 70);
-  if (y < 12) return;
-  ctx.save();
-  ctx.fillStyle = "rgba(230,240,255,0.85)";
-  ctx.beginPath();
-  ctx.arc(x, y, 14, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(230,240,255,0.08)";
-  ctx.beginPath();
-  ctx.arc(x, y, 38, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
 }
 
 /** The wavy surface line seen from below, with a bright underside. */
