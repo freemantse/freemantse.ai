@@ -496,15 +496,6 @@ export const teeth = (from: number, to: number, count: number): Extra => (ctx, g
   ctx.stroke();
 };
 
-/** row of glowing photophores (lanternfish, deep-sea fish) */
-export const photophores = (from: number, to: number, count: number, v = -0.55): Extra => (ctx, g, look, pose) => {
-  for (let i = 0; i < count; i++) {
-    const t = from + ((to - from) * i) / Math.max(1, count - 1);
-    const [x, y] = g.at(t, v);
-    glowDot(ctx, x, y, g.L * 0.025, look, 0.6 + 0.4 * Math.sin(pose.time * 2 + i));
-  }
-};
-
 export function glowDot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, look: Look, k = 1) {
   const R = Math.max(1.5, r);
   ctx.save();

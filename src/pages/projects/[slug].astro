@@ -17,7 +17,7 @@ const { Content } = await render(p);
 <BaseLayout title={`Dive log #${p.data.log}: ${p.data.title}`} description={p.data.description}>
   <article class="glass panel">
     <header class="post-head">
-      <a class="section-head" href="/projects" style="text-decoration:none"><span class="num">←</span>projects</a>
+      <a class="section-head" href="/projects/" style="text-decoration:none"><span class="num">←</span>projects</a>
       <p class="eyebrow">dive log #{p.data.log}</p>
       <h1>{p.data.title}</h1>
       <p class="meta">
@@ -42,8 +42,8 @@ const { Content } = await render(p);
     )}
   </article>
   <nav class="glass panel post-nav" aria-label="More dives" style="padding:16px 22px">
-    {shallower ? <a href={`/projects/${shallower.id}`}>← #{shallower.data.log} {shallower.data.title}</a> : <span />}
-    <a href="/projects">↑ surface</a>
-    {deeper ? <a href={`/projects/${deeper.id}`}>#{deeper.data.log} {deeper.data.title} →</a> : <span />}
+    {shallower ? <a href={`/projects/${shallower.id}/`}>← #{shallower.data.log} {shallower.data.title}</a> : <span />}
+    <a href="/projects/">↑ surface</a>
+    {deeper ? <a href={`/projects/${deeper.id}/`}>#{deeper.data.log} {deeper.data.title} →</a> : <span />}
   </nav>
 </BaseLayout>

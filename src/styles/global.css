@@ -5,6 +5,9 @@
   --radius: 14px;
   --shell: 940px;
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  /* page changes (main.ts): a quick exit, then a soft spring that settles without bounce */
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --spring: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html[data-theme="night"] {
@@ -47,6 +50,25 @@ html[data-theme="day"] {
 }
 html {
   -webkit-text-size-adjust: 100%;
+  /* no double-tap zoom (pinch zoom still works): on iPhone a quick second tap on a
+     control otherwise counts as a double tap and selects the nearest word */
+  touch-action: manipulation;
+}
+/* The top bar, tabs and status bar are controls, not text to copy: a quick double tap
+   (say on the day/night button) must not select a label such as "overview". */
+.topbar,
+.site-nav,
+.statusbar,
+.peek {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* during the theme ripple the page is a still image laid over everything, so a tap
+   lands on the page itself: nothing on it may be selected then either */
+html[data-vt="theme"] body {
+  -webkit-user-select: none;
+  user-select: none;
 }
 body {
   margin: 0;
@@ -57,6 +79,18 @@ body {
   color: var(--ink);
   background: var(--panel-solid);
   -webkit-font-smoothing: antialiased;
+  /* pages slide sideways on a tab switch (main.ts): never let that scroll the page */
+  overflow-x: clip;
+}
+/* Phones go further: Safari on iPhone ignores body's overflow when it decides whether
+   content pokes out past the screen, and zooms the whole page out to fit it (then back
+   in), so a page sliding in from the right shrank and grew the page. Clip at the box
+   that holds the panels. Below 940px that box spans the screen, so nothing visible is
+   cut; clip (unlike hidden) is no scroll container, so the sticky top bar still works. */
+@media (max-width: 939px) {
+  .site-shell {
+    overflow-x: clip;
+  }
 }
 a {
   color: inherit;
@@ -100,6 +134,17 @@ html[data-vt="theme"]::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
+/* the ripple's snapshots must show the final colours, not a transition's first frame */
+html[data-vt="theme"] *,
+html[data-vt="theme"] *::before,
+html[data-vt="theme"] *::after {
+  transition: none !important;
+}
+/* after the ripple, panels ease from their solid stand-in back to live glass */
+html[data-vt-settle] .glass,
+html[data-vt-settle] .site-nav a::before {
+  transition: background-color 0.35s var(--ease);
+}
 
 
 .skip {
@@ -116,7 +161,8 @@ html[data-vt="theme"]::view-transition-new(root) {
 }
 
 .glass {
-  background: var(--panel);
+  /* --frost: a solid stand-in for the glass while the theme ripple runs (theme.ts) */
+  background: var(--frost, var(--panel));
   border: 1px solid var(--border);
   border-radius: var(--radius);
   -webkit-backdrop-filter: blur(14px) saturate(1.25);
@@ -210,16 +256,28 @@ html[data-theme="day"] .theme-btn .sun {
   font-family: var(--mono);
   font-size: 0.9rem;
 }
+/* A tab is layered so the highlight pill can slide between tabs (main.ts): every tab's
+   glass sits at z-index -2, the pill at -1, and every label above both. The tab itself
+   is positioned but has no z-index, so it is no stacking context and those layers
+   interleave across all the tabs. */
 .site-nav a {
+  position: relative;
   text-decoration: none;
   padding: 7px 14px;
   border-radius: 999px;
   color: var(--ink-dim);
   border: 1px solid var(--border);
-  background: var(--panel);
+  transition: color 0.2s, border-color 0.2s;
+}
+.site-nav a::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -2;
+  border-radius: inherit;
+  background: var(--frost, var(--panel));
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
-  transition: color 0.2s, border-color 0.2s, background 0.2s;
 }
 .site-nav a:hover {
   color: var(--ink);
@@ -227,8 +285,15 @@ html[data-theme="day"] .theme-btn .sun {
 }
 .site-nav a[aria-current="page"] {
   color: var(--accent-ink);
-  background: var(--accent);
   border-color: var(--accent);
+}
+.nav-pill {
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--accent);
+  pointer-events: none;
 }
 .nav-num {
   opacity: 0.55;
@@ -737,9 +802,7 @@ html[data-diving="true"] .site-shell {
   display: grid;
   gap: 4px;
 }
-/* a .row is a list entry that isn't a link (e.g. a book with no review) */
-.post-list a,
-.post-list .row {
+.post-list a {
   display: grid;
   grid-template-columns: 7.2em 1fr;
   gap: 4px 16px;
@@ -776,21 +839,6 @@ html[data-diving="true"] .site-shell {
 .post-list .t {
   font-weight: 600;
 }
-.post-list .by {
-  font-weight: 400;
-  color: var(--ink-dim);
-}
-/* reading: one shelf per group (currently reading, then each year) */
-.shelf + .shelf {
-  margin-top: 22px;
-}
-.shelf-head {
-  margin: 0 0 6px;
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  font-weight: 400;
-  color: var(--ink-faint);
-}
 .post-list .d {
   grid-column: 2;
   color: var(--ink-dim);
@@ -801,8 +849,7 @@ html[data-diving="true"] .site-shell {
   margin-top: 4px;
 }
 @media (max-width: 560px) {
-  .post-list a,
-  .post-list .row {
+  .post-list a {
     grid-template-columns: 1fr;
   }
   .post-list .d,
@@ -812,7 +859,18 @@ html[data-diving="true"] .site-shell {
   .post-list .when {
     grid-row: auto;
     flex-direction: row;
+    align-items: baseline;
     gap: 10px;
+  }
+  /* on one line, the log number and the date share a baseline (the 3px nudges only
+     align them with the title in the two-column desktop layout) */
+  .post-list .when .log,
+  .post-list .when time {
+    padding-top: 0;
+  }
+  /* sit the first entry closer to the section heading */
+  .section-head + .post-list {
+    margin-top: -8px;
   }
 }
 /* empty state */

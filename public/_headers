@@ -14,3 +14,18 @@
 # cached copy while it revalidates in the background.
 /media/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# HTML pages: reuse a copy for a minute. Pages are prefetched as their links come into
+# view, so a tab switch can then open from cache instead of waiting on a revalidation
+# round trip (Safari prefetches with plain fetch, which the default max-age=0,
+# must-revalidate sent back to the network). Kept short, and with no
+# stale-while-revalidate: a page served stale after a deploy points at /_astro files
+# that deploy removed.
+/
+  Cache-Control: public, max-age=60
+/projects/*
+  Cache-Control: public, max-age=60
+/thoughts/*
+  Cache-Control: public, max-age=60
+/contact/*
+  Cache-Control: public, max-age=60

@@ -243,6 +243,13 @@ export class Ocean {
   setTheme(theme: Theme) {
     this.theme = theme;
     this.lookCache.clear();
+    // repaint now rather than on the next frame: the theme ripple snapshots the page
+    // (and reads the new sea's colours) straight after switching
+    try {
+      this.draw();
+    } catch (err) {
+      console.error("[ocean] redraw failed", err);
+    }
     this.kick();
   }
 

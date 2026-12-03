@@ -5,6 +5,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "../styles/global.css";
 import Icon from "../components/Icon.astro";
 import { profile } from "../data/profile";
+import { nav, navMatches } from "../data/nav";
 
 interface Props {
   title?: string;
@@ -13,14 +14,7 @@ interface Props {
 const { title, description = profile.tagline } = Astro.props;
 const pageTitle = title ? `${title} · ${profile.name}` : `${profile.name} · ${profile.brand}`;
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
-const nav = [
-  { href: "/", label: "overview" },
-  { href: "/projects", label: "projects" },
-  { href: "/thoughts", label: "thoughts" },
-  // /reading is hidden from the nav for now; still reachable via the command palette.
-  { href: "/contact", label: "contact" },
-];
-const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+const isActive = (href: string) => navMatches(path, href);
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
@@ -98,6 +92,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       <nav class="site-nav" aria-label="Primary">
         {nav.map((n, i) => (
           <a href={n.href} aria-current={isActive(n.href) ? "page" : undefined}>
+            {isActive(n.href) && <span class="nav-pill" aria-hidden="true" />}
             <span class="nav-num">0{i + 1}</span>{n.label}
           </a>
         ))}

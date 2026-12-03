@@ -16,7 +16,7 @@ const { Content } = await render(post);
 <BaseLayout title={post.data.title} description={post.data.description}>
   <article class="glass panel">
     <header class="post-head">
-      <a class="section-head" href="/thoughts" style="text-decoration:none"><span class="num">←</span>thoughts</a>
+      <a class="section-head" href="/thoughts/" style="text-decoration:none"><span class="num">←</span>thoughts</a>
       <p class="eyebrow">dive log #{log}</p>
       <h1>{post.data.title}</h1>
       <p class="meta">
@@ -28,8 +28,8 @@ const { Content } = await render(post);
   </article>
   {(newer || older) && (
     <nav class="glass panel post-nav" aria-label="More thoughts" style="padding:16px 22px">
-      {older ? <a href={`/thoughts/${older.id}`}>← {older.data.title}</a> : <span />}
-      {newer ? <a href={`/thoughts/${newer.id}`}>{newer.data.title} →</a> : <span />}
+      {older ? <a href={`/thoughts/${older.id}/`}>← {older.data.title}</a> : <span />}
+      {newer ? <a href={`/thoughts/${newer.id}/`}>{newer.data.title} →</a> : <span />}
     </nav>
   )}
 </BaseLayout>

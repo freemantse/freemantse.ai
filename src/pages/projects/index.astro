@@ -14,7 +14,7 @@ const fmt = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year: "
       <ul class="post-list">
         {projects.map((p) => (
           <li>
-            <a href={`/projects/${p.id}`}>
+            <a href={`/projects/${p.id}/`}>
               <span class="when">
                 <span class="log">dive log #{p.data.log}</span>
                 <time datetime={p.data.date.toISOString()}>{fmt(p.data.date)}</time>
@@ -32,7 +32,7 @@ const fmt = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year: "
       <div class="ping" aria-hidden="true"></div>
       <h1 id="p-title">no dives logged yet</h1>
       <p>
-        <span class="line">Projects will surface here soon. Meanwhile, <a class="mobile-only" href="/thoughts/surfacing">the ocean behind this page is one</a><span class="dive-only">the ocean behind this page is one</span>.</span>
+        <span class="line">Projects will surface here soon. Meanwhile, <a class="mobile-only" href="/thoughts/surfacing/">the ocean behind this page is one</a><span class="dive-only">the ocean behind this page is one</span>.</span>
         <span class="line dive-only">Press <kbd>/</kbd> and type <code>dive</code> to swim through it yourself.</span>
       </p>
     </section>

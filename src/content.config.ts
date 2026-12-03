@@ -1,5 +1,5 @@
-import { defineCollection, reference } from "astro:content";
-import { file, glob } from "astro/loaders";
+import { defineCollection } from "astro:content";
+import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 
 const thoughts = defineCollection({
@@ -31,22 +31,4 @@ const projects = defineCollection({
   }),
 });
 
-// one YAML file for the whole shelf: a book is a few lines, not a page
-const reading = defineCollection({
-  loader: file("./src/content/reading.yaml"),
-  schema: z.object({
-    title: z.string(),
-    author: z.string(),
-    status: z.enum(["reading", "finished"]),
-    // month finished, e.g. 2026-11 (only for finished books)
-    finished: z.coerce.date().optional(),
-    // one line on what stuck
-    note: z.string().optional(),
-    tags: z.array(z.string()).default([]),
-    // slug of a thoughts post if I wrote a longer review (the build fails if it doesn't exist)
-    thought: reference("thoughts").optional(),
-    draft: z.boolean().default(false),
-  }),
-});
-
-export const collections = { thoughts, projects, reading };
+export const collections = { thoughts, projects };

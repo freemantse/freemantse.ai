@@ -14,7 +14,7 @@ const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "2-digit", month: 
     <ul class="post-list">
       {posts.map((p) => (
         <li>
-          <a href={`/thoughts/${p.id}`}>
+          <a href={`/thoughts/${p.id}/`}>
             <span class="when">
               <span class="log">dive log #{log.get(p.id)}</span>
               <time datetime={p.data.date.toISOString()}>{fmt(p.data.date)}</time>

@@ -46,16 +46,16 @@ export function waterAt(theme: Theme, m: number): RGB {
 
 export const rgb = (c: RGB, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 export const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-export const luminance = (c: RGB) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+const luminance = (c: RGB) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
 
 const INK: RGB = [6, 40, 58];
 const GLOW: RGB = [168, 240, 255];
 const LUMEN: RGB = [150, 255, 236];
 
 /** haze per depth layer: far things fade into the water colour */
-export const LAYER_HAZE = [0.62, 0.36, 0.1];
+const LAYER_HAZE = [0.62, 0.36, 0.1];
 export const LAYER_SCALE = [0.5, 0.74, 1];
-export const LAYER_WIDTH = [0.9, 1.15, 1.45];
+const LAYER_WIDTH = [0.9, 1.15, 1.45];
 
 /**
  * Builds the line-art "look" for something at a given layer, sitting in water of colour `water`.
