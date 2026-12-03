@@ -26,7 +26,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DE
       </div>
       <div class="field">
         <label for="message"><span class="n">03</span>message</label>
-        <textarea id="message" name="message" required maxlength="5000" placeholder="…"></textarea>
+        <textarea id="message" name="message" required maxlength="5000" placeholder="Just surfacing to say hi."></textarea>
       </div>
       <div class="hp" aria-hidden="true">
         <label>leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label>
@@ -68,6 +68,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DE
     if (!form || form.dataset.ready) return;
     form.dataset.ready = "1";
     const status = form.querySelector<HTMLElement>("[data-form-status]")!;
+
     const widget = form.querySelector<HTMLElement>(".cf-turnstile");
     let widgetId: string | undefined;
     try {

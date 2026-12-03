@@ -3,13 +3,11 @@
 
 export const profile = {
   name: "Freeman Tse",
-  handle: "freeman",
   brand: "freeman::deep",
   location: "Hong Kong",
   role: "software engineer · HKUST · CS + AI + Finance",
   tagline:
     "I build full-stack systems where software meets finance and I like to dive deep on both.",
-  email: "szeboktse@gmail.com",
   links: {
     linkedin: "https://www.linkedin.com/in/freeman-tse/",
     github: "https://github.com/freemantse",
@@ -28,18 +26,6 @@ export const education = {
     { name: "HKIE Scholarship", year: "2024 – present" },
     { name: "AIA Scholarship", year: "2024 – present" },
     { name: "Dean's List", year: "2024 – present" },
-  ],
-  coursework: [
-    "Design & Analysis of Algorithms",
-    "OOP & Data Structures",
-    "Intro to AI",
-    "Computer Organization",
-    "Operating Systems",
-    "Computer Networks",
-    "Linear Algebra",
-    "Applied Statistics",
-    "Financial Management",
-    "Intermediate Investments",
   ],
 };
 

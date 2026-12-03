@@ -69,12 +69,13 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ ok: false, error: "anti-spam check failed, please retry" }, 403);
   }
 
-  if (!env.EMAIL) return json({ ok: false, error: "email delivery isn't configured yet" }, 503);
+  const { EMAIL, CONTACT_TO, CONTACT_FROM } = env;
+  if (!EMAIL || !CONTACT_TO || !CONTACT_FROM) return json({ ok: false, error: "email delivery isn't configured yet" }, 503);
   try {
-    await env.EMAIL.send({
-      from: { email: env.CONTACT_FROM ?? "contact@freemantse.ai", name: "freemantse.ai" },
-      to: env.CONTACT_TO ?? "szeboktse@gmail.com",
-      replyTo: { email, name: name || email },
+    await EMAIL.send({
+      from: { email: CONTACT_FROM, name: "freemantse.ai" },
+      to: CONTACT_TO,
+      replyTo: { email, name },
       subject: `[freemantse.ai] message from ${name}`,
       text: `From: ${name} <${email}>\n\n${message}\n\n— sent from freemantse.ai/contact`,
     });

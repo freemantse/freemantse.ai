@@ -1,0 +1,42 @@
+---
+title: "freemantse.ai"
+description: "This site: a procedurally generated ocean behind a portfolio, drawn on one canvas with no graphics libraries."
+date: 2026-06-01
+log: 1
+tags: ["TypeScript", "Astro", "Cloudflare", "PRNG", "graphics"]
+repo: "https://github.com/freemantse/freemantse.ai"
+tryHere: true
+---
+
+The ocean behind this site is the project. Each visit rolls a new sea and
+fills it with marine life, all drawn on a single `<canvas>` with no graphics libraries. Hit **try it yourself** to hide this page and swim in it. Press <kbd>esc</kbd> or the eye
+button to come back. On desktop, <kbd>space</kbd> starts a dive.
+
+## How it works
+
+**One seed, one sea.** Each visit gets a 32-bit seed (or set your own with `?seed=`) that
+drives a small random generator called **Mulberry32**. The same seed always gives the same sea,
+so any sea can be shared or replayed. `reroll` jumps the seed by 2³²/φ, which spreads
+consecutive seeds evenly, so each new sea looks nothing like the last.
+
+**Choosing what lives here.** The seed picks a sea condition, then each animal by
+`rarity × habitat × night bonus`. Reef sharks are common on the reef; a blue whale is
+legendary and only shows up in open water. Don't want to wait for luck? Press <kbd>/</kbd>
+and type `spawn` plus a name (`spawn orca`) to bring any species into the current sea.
+
+**Schools.** Fish follow Craig Reynolds' **boids** rules: keep your distance, match your
+neighbours' heading, stay with the group, and flee predators (including your cursor).
+Checking every pair of fish is O(n²), so each frame I sort fish into a grid and only check
+nearby cells, which makes it roughly O(n).
+
+**Storms.** Sardine bait balls fake 3D: each fish orbits a shared centre, and `sin θ` sets
+its size, brightness and draw order. Predators push fish out, a spring pulls them back.
+
+**Kelp and coral.** Placed with **Poisson-disk sampling**: random, but never too close
+together, so nothing clumps or looks like a grid.
+
+**Swimming.** Every animal is just data: a body shape along a spine. Swimming is a sine wave
+travelling down that spine, growing toward the tail, so a new species needs no new drawing code.
+
+**Diving.** Thrust plus drag gives a natural top speed and glide. Freedivers sink as their
+lungs compress, and scuba air drains faster the deeper you go.

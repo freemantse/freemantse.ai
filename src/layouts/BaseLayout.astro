@@ -17,6 +17,7 @@ const nav = [
   { href: "/", label: "overview" },
   { href: "/projects", label: "projects" },
   { href: "/thoughts", label: "thoughts" },
+  // /reading is hidden from the nav for now; still reachable via the command palette.
   { href: "/contact", label: "contact" },
 ];
 const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));

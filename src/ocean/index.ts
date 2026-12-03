@@ -26,9 +26,8 @@ export function bootOcean() {
   return ocean;
 }
 
-export async function startDive() {
-  if (!ocean || ocean.mode === "game" || !canDive()) return false;
+async function startDive() {
+  if (!ocean || ocean.mode === "game" || !canDive()) return;
   const { startGame } = await import("./game/game");
   startGame(ocean);
-  return true;
 }

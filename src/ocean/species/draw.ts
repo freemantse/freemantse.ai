@@ -420,27 +420,6 @@ export const bill = (len: number): Extra => (ctx, g, look) => {
   }
 };
 
-/** small triangles between the second dorsal and the tail (tuna, mackerel) */
-export const finlets = (from: number, to: number, count: number): Extra => (ctx, g, look) => {
-  ctx.beginPath();
-  for (const side of [1, -1]) {
-    for (let i = 0; i < count; i++) {
-      const t = from + ((to - from) * i) / Math.max(1, count - 1);
-      const f = g.frame(t);
-      const off = side > 0 ? f.top : -f.bot;
-      const bx = f.x + f.nx * off;
-      const by = f.y + f.ny * off;
-      const s = g.L * 0.018;
-      ctx.moveTo(bx - f.dx * s, by - f.dy * s);
-      ctx.lineTo(bx + f.nx * s * 1.4 * side + f.dx * s * 0.6, by + f.ny * s * 1.4 * side + f.dy * s * 0.6);
-      ctx.lineTo(bx + f.dx * s, by + f.dy * s);
-    }
-  }
-  ctx.strokeStyle = look.stroke;
-  ctx.lineWidth = look.width * 0.6;
-  ctx.stroke();
-};
-
 /** hammerhead: a short vertical blade on the front of the head (the cephalofoil, side-on).
  * Its back edge is the blunt head's front edge, so the two don't overlap and only the
  * hammer shows at the front. */

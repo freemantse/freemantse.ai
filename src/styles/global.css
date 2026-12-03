@@ -123,8 +123,8 @@ html[data-vt="theme"]::view-transition-new(root) {
   backdrop-filter: blur(14px) saturate(1.25);
   box-shadow: var(--shadow);
   /* Keep each panel on its own compositor layer for good. Otherwise Chrome rebuilds
-     the blur layer mid-scroll (the sticky top bar passing over panels, a teaser's
-     hover lift as the cursor sweeps by) over the live canvas, and it flashes dark. */
+     the blur layer mid-scroll (the sticky top bar passing over panels, a hover
+     lift as the cursor sweeps by) over the live canvas, and it flashes dark. */
   will-change: transform;
 }
 
@@ -729,31 +729,6 @@ html[data-diving="true"] .site-shell {
   margin: 0;
 }
 
-.teaser {
-  display: block;
-  text-decoration: none;
-  transition: border-color 0.2s, transform 0.2s;
-}
-.teaser:hover {
-  border-color: var(--border-strong);
-  transform: translateY(-2px);
-}
-.teaser h3 {
-  margin: 0 0 4px;
-  font-size: 1rem;
-}
-.teaser p {
-  margin: 0;
-  color: var(--ink-dim);
-  font-size: 0.92rem;
-}
-.teaser .go {
-  margin-top: 12px;
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  color: var(--accent);
-}
-
 /* lists of posts */
 .post-list {
   list-style: none;
@@ -762,7 +737,9 @@ html[data-diving="true"] .site-shell {
   display: grid;
   gap: 4px;
 }
-.post-list a {
+/* a .row is a list entry that isn't a link (e.g. a book with no review) */
+.post-list a,
+.post-list .row {
   display: grid;
   grid-template-columns: 7.2em 1fr;
   gap: 4px 16px;
@@ -781,8 +758,38 @@ html[data-diving="true"] .site-shell {
   color: var(--ink-faint);
   padding-top: 3px;
 }
+.post-list .when {
+  grid-row: span 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.post-list .log {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--accent);
+  padding-top: 3px;
+}
+.post-list .when time {
+  padding-top: 0;
+}
 .post-list .t {
   font-weight: 600;
+}
+.post-list .by {
+  font-weight: 400;
+  color: var(--ink-dim);
+}
+/* reading: one shelf per group (currently reading, then each year) */
+.shelf + .shelf {
+  margin-top: 22px;
+}
+.shelf-head {
+  margin: 0 0 6px;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--ink-faint);
 }
 .post-list .d {
   grid-column: 2;
@@ -794,36 +801,20 @@ html[data-diving="true"] .site-shell {
   margin-top: 4px;
 }
 @media (max-width: 560px) {
-  .post-list a {
+  .post-list a,
+  .post-list .row {
     grid-template-columns: 1fr;
   }
   .post-list .d,
   .post-list .tags {
     grid-column: 1;
   }
+  .post-list .when {
+    grid-row: auto;
+    flex-direction: row;
+    gap: 10px;
+  }
 }
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 14px;
-}
-.filters button {
-  font-family: var(--mono);
-  font-size: 0.76rem;
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: none;
-  color: var(--ink-dim);
-  cursor: pointer;
-}
-.filters button[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
-}
-
 /* empty state */
 .empty {
   text-align: center;
@@ -918,8 +909,42 @@ html[data-theme="day"] .prose pre {
   border-left: 2px solid var(--accent);
   color: var(--ink-dim);
 }
-.prose img {
+.prose img,
+.prose video {
+  display: block;
+  max-width: 100%;
+  height: auto;
   border-radius: 12px;
+}
+.prose figure {
+  margin: 1.6em 0;
+}
+/* phone-shaped media (portrait clips and screenshots) sit side by side, phone-sized */
+.prose figure.phones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+.prose figure.phones > video,
+.prose figure.phones > img {
+  width: min(260px, calc(50% - 7px));
+  border-radius: 18px;
+  background: var(--chip);
+}
+/* a lone clip (media + caption) can use more of a phone screen */
+.prose figure.phones > :is(video, img):first-child:nth-last-child(2) {
+  width: min(260px, 72%);
+}
+.prose figure.phones > figcaption {
+  flex-basis: 100%;
+  text-align: center;
+}
+.prose figcaption {
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--ink-faint);
 }
 .prose hr {
   border: none;
@@ -937,8 +962,23 @@ html[data-theme="day"] .prose pre {
   line-height: 1.12;
   letter-spacing: -0.03em;
 }
+/* "dive log #1" above a project or thought title */
+.post-head .eyebrow {
+  margin: 14px 0 0;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--accent);
+}
+/* a project that is this site: a button that hides the UI to show the sea */
+.post-head .try-btn {
+  margin-top: 16px;
+}
+.try-end {
+  margin: 28px 0 0;
+}
 .post-head .meta {
   margin-top: 10px;
+  overflow-wrap: anywhere; /* long repo URLs wrap on phones */
   font-family: var(--mono);
   font-size: 0.78rem;
   color: var(--ink-faint);
@@ -1046,12 +1086,6 @@ html[data-theme="day"] .prose pre {
 html[data-theme="day"] .form-status[data-state="err"] {
   color: #b42318;
 }
-.contact-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
 /* ============ command palette ============ */
 .palette {
   width: min(620px, calc(100vw - 28px));
@@ -1372,13 +1406,21 @@ html[data-theme="day"] .form-status[data-state="err"] {
   .site-shell {
     padding: 12px 12px 24px;
   }
+  /* five equal tabs fit a 375px phone; narrower screens scroll the row sideways */
   .site-nav {
     gap: 4px;
     flex-wrap: nowrap;
-    font-size: 0.82rem;
+    font-size: 0.74rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .site-nav::-webkit-scrollbar {
+    display: none;
   }
   .site-nav a {
-    padding: 6px 10px;
+    flex: 1 0 auto;
+    text-align: center;
+    padding: 6px 5px;
   }
   .nav-num {
     display: none;

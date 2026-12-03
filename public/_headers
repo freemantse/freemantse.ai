@@ -5,3 +5,8 @@
   X-Frame-Options: DENY
   Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+# Project screenshots and clips (never HTML): cache for a day, then serve the
+# cached copy while it revalidates in the background.
+/media/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

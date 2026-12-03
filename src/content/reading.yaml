@@ -1,0 +1,20 @@
+# The bookshelf on /reading. Newest at the top is easiest, but order doesn't matter:
+# the page sorts by status, then by the month you finished.
+#
+# - id: kebab-case, unique (it becomes the #anchor)
+#   title: Book title
+#   author: Author Name
+#   status: reading | finished
+#   finished: 2026-11        # finished books only
+#   note: One line on what stuck.   # optional
+#   tags: [finance, engineering]    # optional
+#   thought: some-post-slug         # optional, links the row to a longer review
+#   draft: true                     # optional, hides the book
+
+- id: example-book
+  title: "Example Book"
+  author: "Someone"
+  status: finished
+  finished: 2026-11
+  note: "Replace this entry with a real book."
+  draft: true

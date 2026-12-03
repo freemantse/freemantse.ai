@@ -6,23 +6,21 @@ export async function getStaticPaths() {
   const posts = (await getCollection("thoughts", ({ data }) => !data.draft)).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
   return posts.map((post, i) => ({
     params: { slug: post.id },
-    props: { post, newer: posts[i - 1], older: posts[i + 1] },
+    props: { post, log: posts.length - i, newer: posts[i - 1], older: posts[i + 1] },
   }));
 }
-const { post, newer, older } = Astro.props;
+const { post, log, newer, older } = Astro.props;
 const { Content } = await render(post);
-const words = (post.body ?? "").split(/\s+/).length;
-const minutes = Math.max(1, Math.round(words / 220));
 ---
 
 <BaseLayout title={post.data.title} description={post.data.description}>
   <article class="glass panel">
     <header class="post-head">
       <a class="section-head" href="/thoughts" style="text-decoration:none"><span class="num">←</span>thoughts</a>
+      <p class="eyebrow">dive log #{log}</p>
       <h1>{post.data.title}</h1>
       <p class="meta">
         <time datetime={post.data.date.toISOString()}>{post.data.date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</time>
-        · {minutes} min read · log_{post.id}.mdx
       </p>
       <ul class="tags">{post.data.tags.map((t) => <li class="tag">{t}</li>)}</ul>
     </header>

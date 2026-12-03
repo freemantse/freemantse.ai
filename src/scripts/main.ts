@@ -14,6 +14,8 @@ function syncUi() {
   const hidden = root.dataset.uiHidden === "true";
   for (const b of document.querySelectorAll<HTMLElement>("[data-ui-toggle]")) {
     b.setAttribute("aria-pressed", String(hidden));
+    // buttons with visible text (e.g. "try it yourself") keep it as their name
+    if (b.textContent?.trim()) continue;
     b.setAttribute("aria-label", hidden ? "Show interface" : "Hide interface to watch the ocean");
   }
 }
@@ -141,11 +143,36 @@ document.addEventListener("astro:after-swap", () => {
   }
 });
 
+// ---------------- clips: silent loops play only while on screen ----------------
+// They ship with preload="none", so no video bytes load until one scrolls into view.
+// With reduced motion they stay still and get controls instead.
+let clipObserver: IntersectionObserver | null = null;
+function watchClips() {
+  clipObserver?.disconnect();
+  const clips = document.querySelectorAll<HTMLVideoElement>("video[data-inview]");
+  if (!clips.length) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    for (const v of clips) v.controls = true;
+    return;
+  }
+  clipObserver = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        const v = e.target as HTMLVideoElement;
+        if (e.isIntersecting) v.play().catch(() => (v.controls = true));
+        else v.pause();
+      }
+    },
+    { threshold: 0.5 },
+  );
+  for (const v of clips) clipObserver.observe(v);
+}
+
 document.addEventListener("astro:page-load", () => {
   pathCrumb();
   syncUi();
-  renderStatus();
   const s = getOcean()?.status();
   if (s) status = s;
   renderStatus();
+  watchClips();
 });

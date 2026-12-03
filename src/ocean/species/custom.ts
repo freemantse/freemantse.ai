@@ -3,7 +3,7 @@
  * rays (seen at a three-quarter angle from above), mola mola, jellyfish,
  * octopus and sea turtle. Same local space: head → +x, up = -y.
  */
-import { type Drawer, type Look, bulgePath, glowDot, paint, smoothPath } from "./draw";
+import { type Drawer, bulgePath, paint, smoothPath } from "./draw";
 
 type P = [number, number];
 
@@ -412,9 +412,3 @@ export function addSchoolFish(
   ctx.lineTo(base[0], base[1]);
   ctx.quadraticCurveTo(bot[0], bot[1], nose[0], nose[1]);
 }
-
-export function lumenFor(look: Look) {
-  return look.lumen;
-}
-
-export { glowDot };

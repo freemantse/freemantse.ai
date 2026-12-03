@@ -1,0 +1,76 @@
+---
+title: "Smart Teleprompter"
+description: "An iPhone and iPad teleprompter that follows your voice: the script scrolls over the front camera while the same device records you."
+date: 2026-11-01
+log: 3
+tags: ["Swift", "SwiftUI", "iOS", "speech recognition"]
+---
+
+I film short videos on my own, and every teleprompter app I tried got in the way. I couldn't
+pause halfway through a take. I couldn't fold the script away to check my face and framing.
+And none of them followed my voice, so I had to pick a scroll speed and then chase it or wait
+for it. So I built one that fixes all three: the script scrolls over the live front-camera
+preview while the same phone records the take.
+
+## How it works
+
+**The prompt follows your voice.** Speech recognition runs entirely on the device and
+listens to the same microphone the video records. A small matcher (`ScriptFollower`)
+compares the last six words it heard with the script. Case, accents, punctuation and
+"7" vs "seven" don't matter, and it forgives a half-said or slightly slurred word. The next
+word to read is highlighted in amber.
+
+**It moves like a reader, not a metronome.** One matching word is enough to step one or two
+words ahead. Jumping further needs more evidence: two words, then three, up to 20 words
+ahead. That way a common word like "the" can't send the prompt flying. When I stop talking,
+the prompt holds after 1.5 seconds. When I fluff a line and start it again, three matching
+words from an earlier line jump the prompt back to it.
+
+<figure class="phones">
+  <video src="/media/smart-teleprompter/follow-english.mp4" poster="/media/smart-teleprompter/follow-english.webp" width="540" height="1168" controls preload="none" playsinline aria-label="Reading an English script: the prompt follows my voice word by word, holds when I pause, and jumps back when I re-read a line."></video>
+  <figcaption>Sound on: the prompt follows my voice, waits, and jumps back when I re-read a line.</figcaption>
+</figure>
+
+**English, Cantonese and Mandarin.** Chinese has no spaces between words, so for Chinese
+scripts the matcher compares characters instead (ten heard characters instead of six words).
+If a language isn't available on the device, the prompt falls back to a steady 140 words a
+minute and says so on screen.
+
+<figure class="phones">
+  <video src="/media/smart-teleprompter/follow-cantonese.mp4" poster="/media/smart-teleprompter/follow-cantonese.webp" width="540" height="1168" controls preload="none" playsinline aria-label="Reading a Cantonese script: the prompt follows my voice character by character."></video>
+  <figcaption>The same in Cantonese, matched character by character.</figcaption>
+</figure>
+
+**Pause mid-take, and fold the script away.** Record, pause and stop work like the Camera
+app. Pause freezes the prompt, the video and the timer together, and resume carries on in
+the same take. The script and status panels each fold into a small chip on the edge of the
+screen, so I can check my face and framing, and the prompt keeps following while they're
+folded. A bin button throws a bad take away and reuses its number.
+
+<figure class="phones">
+  <img src="/media/smart-teleprompter/paused.webp" width="540" height="1168" alt="A take paused at 11 seconds: the timer shows a red PAUSED badge over the camera view, with the script panel still open." loading="lazy" decoding="async" />
+  <video src="/media/smart-teleprompter/fold-panels.mp4" poster="/media/smart-teleprompter/fold-panels.webp" width="540" height="1168" data-inview muted loop preload="none" playsinline aria-label="The script and status panels fold away into small chips, leaving the camera view clear."></video>
+  <figcaption>Paused mid-take, and the panels folding away to check framing.</figcaption>
+</figure>
+
+**Straight to the takes.** Every take is saved as `take(N)` in a folder for that day in the
+Files app. A folder button jumps straight to today's folder, and after each take a toast
+("Saved as take(N)") opens it in one tap. Recording, checking and moving on to the next take
+is quick.
+
+<figure class="phones">
+  <video src="/media/smart-teleprompter/takes-folder.mp4" poster="/media/smart-teleprompter/takes-folder.webp" width="540" height="1168" data-inview muted loop preload="none" playsinline aria-label="Tapping the folder button opens today's folder in the Files app, showing take(1) and take(2)."></video>
+  <figcaption>One tap from the app to today's takes.</figcaption>
+</figure>
+
+**The right microphone.** I record with a DJI wireless mic. The app sets up the audio session
+itself, so the external mic stays the recording input, and the live route shows on screen
+(e.g. `Mic: DJI Mic 2 · USB`).
+
+## Status
+
+Built for my own use. It runs on my iPhone and iPad straight from Xcode, not from the App
+Store, so there's no download link. Publishing it would mean paying Apple's US$99 a year
+developer fee, and it doesn't need to be on the App Store for me to use it.
+
+---

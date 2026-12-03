@@ -1,0 +1,111 @@
+---
+title: "Credit Warning"
+description: "A credit early-warning system for corporate bonds: auditable ratios from SEC filings, an LLM that reads but never counts, and an ML model that forecasts rating moves."
+date: 2026-07-01
+log: 2
+tags: ["Python", "FastAPI", "Next.js", "Supabase", "Machine Learning"]
+repo: "https://github.com/freemantse/Credit_Warning"
+---
+
+A rating agency usually downgrades a bond **after** the trouble is visible. This system
+**tries to see the trouble first**. It pulls each company's 10-K and 10-Q filings from SEC EDGAR,
+scores how stressed its balance sheet is from 0 to 100, and tracks that score over time so a
+slow slide shows up as a trend, not a surprise.
+
+## How it works
+
+**A whole portfolio on one screen.** Each issuer is a row: ticker and name, its latest
+ratios, the stress score, an implied rating and the model's predicted move. Search, sort and
+filter, then click any row to open the full history.
+
+<figure>
+  <img src="/media/credit-warning/portfolio.webp" srcset="/media/credit-warning/portfolio-800.webp 800w, /media/credit-warning/portfolio-1200.webp 1200w, /media/credit-warning/portfolio.webp 1600w" sizes="(max-width: 940px) calc(100vw - 48px), 860px" width="1600" height="997" alt="The portfolio monitor listing tracked issuers such as American Airlines, Caterpillar, Target, Delta, Gap, McDonald's and PepsiCo, with their ratios, stress score, status, implied rating and predicted 12-month change." loading="lazy" decoding="async" />
+  <figcaption>The portfolio monitor, tracking 36 issuers.</figcaption>
+</figure>
+
+**Add by ticker or CIK.** Tickers aren't permanent. They change after a merger, a
+rebrand, a takeover or a bankruptcy, and a retired ticker can later be reused by another
+company. The SEC's **CIK** (Central Index Key) is assigned once and never changes, so every
+record is keyed on the CIK, never the ticker. Type a CIK directly, or type a ticker and it's mapped to its CIK
+through the SEC's own ticker list, cached locally, with a fallback to EDGAR's company search
+for delisted names the list has dropped: their tickers are gone, but their
+filing history isn't.
+
+<figure>
+  <img src="/media/credit-warning/add-issuer.webp" width="900" height="335" alt="The Add Issuer form with a Ticker field, a CIK field and a Track button." loading="lazy" decoding="async" />
+  <figcaption>Either field works. Both end up as a CIK.</figcaption>
+</figure>
+
+**Numbers you can audit.** Every number comes from deterministic parsing of the filing's
+XBRL data: leverage, interest coverage, cash flow to debt, liquidity, etc.
+Each ratio keeps its raw inputs and the exact XBRL tags they came from, and one click opens
+the source 10-K on SEC EDGAR, so any score can be checked against the filing itself. If a number is missing, the system stops and says
+so (`MissingDataError`) instead of quietly filling in a default.
+
+<figure>
+  <img src="/media/credit-warning/ratio-audit.webp" srcset="/media/credit-warning/ratio-audit-800.webp 800w, /media/credit-warning/ratio-audit-1200.webp 1200w, /media/credit-warning/ratio-audit.webp 1600w" sizes="(max-width: 940px) calc(100vw - 48px), 860px" width="1600" height="943" alt="Ratio history for Caterpillar with the newest year expanded: triggered alerts and every ratio's raw inputs with their XBRL tags, plus a button to view the source 10-K on SEC EDGAR." loading="lazy" decoding="async" />
+  <figcaption>Click any year to see each ratio's raw inputs, their XBRL tags and the source 10-K.</figcaption>
+</figure>
+
+**A stress score from nine rules.** Eight ratio rules plus a "maturity wall" rule (how much
+debt comes due at once) add up to the 0–100 score. The weights live in one scoring config. I
+first tuned them by hand against the backtest; now they're derived from what the ML model
+learned about which ratios actually come before a downgrade.
+
+**The LLM reads, it never counts.** Some warning signs only show up in prose: a nervous
+tone in management's discussion, a covenant close to breaking, a lawsuit in the footnotes.
+An LLM reads those sections and returns findings with evidence quotes. It is not allowed to
+produce numbers or scores. Every quote is checked word for word against the excerpt it was
+given, and any finding it can't back up is dropped. Each finding names its section of the
+10-K, and its link opens the filing on SEC EDGAR, scrolled to that exact sentence and
+highlighted.
+
+<figure>
+  <img src="/media/credit-warning/llm-findings.webp" srcset="/media/credit-warning/llm-findings-800.webp 800w, /media/credit-warning/llm-findings-1200.webp 1200w, /media/credit-warning/llm-findings.webp 1600w" sizes="(max-width: 940px) calc(100vw - 48px), 860px" width="1600" height="460" alt="Qualitative findings for Apple's 2025 10-K: tariff exposure rated High and gross-margin pressure rated Medium, each with a verbatim quote, its MD&amp;A section and a link to view the source on SEC EDGAR." loading="lazy" decoding="async" />
+  <figcaption>Every finding quotes the filing word for word and links to the exact passage.</figcaption>
+</figure>
+
+Click **View source on SEC EDGAR** on any finding and it opens the matching 10-K at the
+exact section, scrolled to the quoted line and highlighted, so you can read it in context
+in seconds. Here's the first Apple finding above:
+
+<figure>
+  <img src="/media/credit-warning/sec-10k.webp" srcset="/media/credit-warning/sec-10k-800.webp 800w, /media/credit-warning/sec-10k-1200.webp 1200w, /media/credit-warning/sec-10k.webp 1600w" sizes="(max-width: 940px) calc(100vw - 48px), 860px" width="1600" height="405" alt="Apple's 2025 10-K open on SEC EDGAR, with the quoted sentence about U.S. tariffs highlighted on the page." loading="lazy" decoding="async" />
+  <figcaption>One click from that finding: the 10-K on SEC EDGAR, with the quote highlighted.</figcaption>
+</figure>
+
+**A second opinion from ML.** Next to the rules sits a model built for
+**investment-grade bonds**, where the question that matters
+is whether a name is about to slip. It estimates the chance of a downgrade, upgrade or
+distress in the next 12 months. It learned from real Moody's, Fitch and Egan-Jones rating
+histories across ~1,645 US issuers, with its inputs recomputed from each company's own
+filings. Each prediction comes with the drivers behind it ("rising leverage", "falling
+coverage"), so it's never a black box. Tested out of time on investment-grade issuers, it
+caught 119 of 199 downgrades (60%) at about a 10% false-alarm rate. Downgrades are rare, so
+most of its flags are still false alarms: a trade-off I'd rather show than hide.
+
+<figure>
+  <img src="/media/credit-warning/ml-prediction.webp" srcset="/media/credit-warning/ml-prediction-800.webp 800w, /media/credit-warning/ml-prediction-1200.webp 1200w, /media/credit-warning/ml-prediction.webp 1600w" sizes="(max-width: 940px) calc(100vw - 48px), 860px" width="1600" height="242" alt="Predicted 12-month migration for American Airlines: downgrade 44%, upgrade 21%, distress 4%, with the top drivers of downgrade risk." loading="lazy" decoding="async" />
+  <figcaption>A prediction always comes with the drivers behind it.</figcaption>
+</figure>
+
+The same prediction runs across the whole portfolio, so sorting by it puts the names most
+likely to be downgraded at the top.
+
+<figure>
+  <img src="/media/credit-warning/ml-list.webp" srcset="/media/credit-warning/ml-list-800.webp 800w, /media/credit-warning/ml-list-1200.webp 1200w, /media/credit-warning/ml-list.webp 1600w" sizes="(max-width: 940px) calc(100vw - 48px), 860px" width="1600" height="997" alt="The portfolio sorted by predicted 12-month change, downgrade-leaning first: Paramount, Cisco, US Steel, Walgreens, UnitedHealth (down 76%), Target (down 61%) and Newell Brands (down 51%)." loading="lazy" decoding="async" />
+  <figcaption>The portfolio sorted downgrade-leaning first.</figcaption>
+</figure>
+
+**Keeping the backtest honest.** It's easy to fool yourself with hindsight. The backtest
+takes real bankruptcies and scores each one quarter by quarter, walking backward from the
+day it filed, using only filings that existed at the time. "Caught early" means the score
+crossed the threshold months **before** the event. The ML model is checked the same way:
+each snapshot is scored by a model trained only on data from before that date.
+
+## Stack
+
+FastAPI and pure-Python core logic, a Next.js dashboard, Supabase (PostgreSQL) for storage,
+deployed on Vercel. A daily cron job refreshes every tracked issuer as new filings land.
+
+---

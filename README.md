@@ -39,7 +39,8 @@ Performance: a single `requestAnimationFrame` loop, DPR capped at 2, off-screen 
 
 - Overview data: `src/data/profile.ts`
 - Thoughts: add `src/content/thoughts/<slug>.mdx` with `title`, `description`, `date`, `tags` (set `draft: true` to hide)
-- Projects: add `src/content/projects/<slug>.mdx` (same fields plus optional `link`, `repo`)
+- Projects: add `src/content/projects/<slug>.mdx` (same fields plus a required `log` number, optional `link` / `repo` http(s) URLs, and `tryHere: true` for a "try it yourself" button). Screenshots and clips go in `public/media/<slug>/`.
+- Reading: add a book to `src/content/reading.yaml` (format at the top of the file). `/reading` is reachable from the command palette, not the nav.
 
 ## Deploying (Cloudflare Workers)
 

@@ -11,7 +11,7 @@ import { canDive, getOcean } from "../ocean/index";
 import { fnv1a } from "../ocean/rng";
 
 interface IndexEntry {
-  kind: "page" | "thought" | "project";
+  kind: "page" | "thought" | "project" | "book";
   title: string;
   url: string;
   hint?: string;

@@ -13,7 +13,8 @@
  */
 import { SpatialHash } from "./spatialHash";
 import type { SchoolDef } from "./species/catalog";
-import { addSchoolFish, glowDot } from "./species/custom";
+import { addSchoolFish } from "./species/custom";
+import { glowDot } from "./species/draw";
 import type { Look } from "./species/draw";
 import type { Env } from "./creature";
 

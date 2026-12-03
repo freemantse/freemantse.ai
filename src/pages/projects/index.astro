@@ -2,7 +2,8 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
-const projects = (await getCollection("projects", ({ data }) => !data.draft)).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+// newest dive first
+const projects = (await getCollection("projects", ({ data }) => !data.draft)).sort((a, b) => b.data.log - a.data.log);
 const fmt = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 ---
 
@@ -14,7 +15,10 @@ const fmt = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year: "
         {projects.map((p) => (
           <li>
             <a href={`/projects/${p.id}`}>
-              <time datetime={p.data.date.toISOString()}>{fmt(p.data.date)}</time>
+              <span class="when">
+                <span class="log">dive log #{p.data.log}</span>
+                <time datetime={p.data.date.toISOString()}>{fmt(p.data.date)}</time>
+              </span>
               <span class="t">{p.data.title}</span>
               <span class="d">{p.data.description}</span>
               <ul class="tags">{p.data.tags.map((t) => <li class="tag">{t}</li>)}</ul>

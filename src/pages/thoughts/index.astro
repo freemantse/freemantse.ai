@@ -3,6 +3,8 @@ import { getCollection } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 const posts = (await getCollection("thoughts", ({ data }) => !data.draft)).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+// dive log numbers count up from the oldest post
+const log = new Map([...posts].reverse().map((p, i) => [p.id, i + 1]));
 const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 ---
 
@@ -13,7 +15,10 @@ const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "2-digit", month: 
       {posts.map((p) => (
         <li>
           <a href={`/thoughts/${p.id}`}>
-            <time datetime={p.data.date.toISOString()}>{fmt(p.data.date)}</time>
+            <span class="when">
+              <span class="log">dive log #{log.get(p.id)}</span>
+              <time datetime={p.data.date.toISOString()}>{fmt(p.data.date)}</time>
+            </span>
             <span class="t">{p.data.title}</span>
             <span class="d">{p.data.description}</span>
             <ul class="tags">{p.data.tags.map((t) => <li class="tag">{t}</li>)}</ul>
