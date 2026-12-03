@@ -13,6 +13,10 @@ declare module "cloudflare:workers" {
     TURNSTILE_HOSTNAMES?: string;
     CONTACT_TO?: string;
     CONTACT_FROM?: string;
+    /** Workers rate limiter (wrangler.jsonc → ratelimits) */
+    CONTACT_LIMITER?: {
+      limit(options: { key: string }): Promise<{ success: boolean }>;
+    };
     /** Cloudflare Email Sending binding (wrangler.jsonc → send_email) */
     EMAIL?: {
       send(message: {

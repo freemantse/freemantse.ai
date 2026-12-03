@@ -5,6 +5,10 @@
   X-Frame-Options: DENY
   Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  # browsers remember to use HTTPS for a year (deliberately no includeSubDomains / preload)
+  Strict-Transport-Security: max-age=31536000
+  # no window opened from another site can reach back into this one
+  Cross-Origin-Opener-Policy: same-origin
 
 # Project screenshots and clips (never HTML): cache for a day, then serve the
 # cached copy while it revalidates in the background.

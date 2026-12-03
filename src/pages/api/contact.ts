@@ -1,7 +1,7 @@
 /**
  * POST /api/contact: the only on-demand route (a Cloudflare Worker).
  * 1. validate fields and a honeypot
- * 2. verify the Cloudflare Turnstile token (anti-spam)
+ * 2. rate-limit by IP, then verify the Cloudflare Turnstile token (anti-spam)
  * 3. send the message to my inbox with Cloudflare Email Sending (a Worker binding, no API key)
  */
 import type { APIRoute } from "astro";
@@ -33,6 +33,12 @@ export const POST: APIRoute = async ({ request }) => {
   if (!name || !email || message.length < 2) return json({ ok: false, error: "please fill in every field" }, 422);
   if (!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(email)) return json({ ok: false, error: "that email doesn't look right" }, 422);
 
+  // counted before the Turnstile call, so a flood costs no outbound requests either
+  const ip = request.headers.get("CF-Connecting-IP") ?? "";
+  if (env.CONTACT_LIMITER && !(await env.CONTACT_LIMITER.limit({ key: ip || "unknown" })).success) {
+    return json({ ok: false, error: "too many messages, please try again in a minute" }, 429);
+  }
+
   const secret = env.TURNSTILE_SECRET;
   const hostnames = new Set(
     (env.TURNSTILE_HOSTNAMES ?? "")
@@ -54,7 +60,7 @@ export const POST: APIRoute = async ({ request }) => {
       body: new URLSearchParams({
         secret,
         response: token,
-        remoteip: request.headers.get("CF-Connecting-IP") ?? "",
+        remoteip: ip,
       }),
     });
     if (!r.ok) throw new Error(`siteverify ${r.status}`);

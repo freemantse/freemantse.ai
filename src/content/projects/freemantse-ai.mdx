@@ -40,3 +40,9 @@ travelling down that spine, growing toward the tail, so a new species needs no n
 
 **Diving.** Thrust plus drag gives a natural top speed and glide. Freedivers sink as their
 lungs compress, and scuba air drains faster the deeper you go.
+
+**The contact form.** It's the only part of the site that runs on a server: one Cloudflare
+Worker. A Turnstile check runs in the background to stop bots, and each IP can send at most
+five messages a minute, so no one can flood my inbox. The rate limit is checked first, so a
+flood never even reaches Turnstile. Messages go out through Cloudflare Email Sending, locked
+to one sender and one recipient, so the form can't be used to email anyone else.
