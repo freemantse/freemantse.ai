@@ -53,6 +53,8 @@ html {
   /* no double-tap zoom (pinch zoom still works): on iPhone a quick second tap on a
      control otherwise counts as a double tap and selects the nearest word */
   touch-action: manipulation;
+  /* keep focused and linked-to content clear of the sticky head (--head-h: main.ts) */
+  scroll-padding-top: calc(var(--head-h, 0px) + 20px);
 }
 /* The top bar, tabs and status bar are controls, not text to copy: a quick double tap
    (say on the day/night button) must not select a label such as "overview". */
@@ -79,18 +81,6 @@ body {
   color: var(--ink);
   background: var(--panel-solid);
   -webkit-font-smoothing: antialiased;
-  /* pages slide sideways on a tab switch (main.ts): never let that scroll the page */
-  overflow-x: clip;
-}
-/* Phones go further: Safari on iPhone ignores body's overflow when it decides whether
-   content pokes out past the screen, and zooms the whole page out to fit it (then back
-   in), so a page sliding in from the right shrank and grew the page. Clip at the box
-   that holds the panels. Below 940px that box spans the screen, so nothing visible is
-   cut; clip (unlike hidden) is no scroll container, so the sticky top bar still works. */
-@media (max-width: 939px) {
-  .site-shell {
-    overflow-x: clip;
-  }
 }
 a {
   color: inherit;
@@ -180,7 +170,8 @@ html[data-vt-settle] .site-nav a::before {
   z-index: 1;
   max-width: var(--shell);
   margin: 0 auto;
-  padding: 18px 20px 28px;
+  --gutter: 20px;
+  padding: 18px var(--gutter) 28px;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -193,14 +184,21 @@ html[data-ui-hidden="true"] .site-shell {
   pointer-events: none;
 }
 
+/* The top bar and the tabs stick to the top together. */
+.site-head {
+  display: flex;
+  flex-direction: column;
+  gap: inherit; /* .site-shell's */
+  position: sticky;
+  top: 12px;
+  z-index: 5;
+}
+
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px 8px 16px;
-  position: sticky;
-  top: 12px;
-  z-index: 5;
 }
 .brand {
   font-family: var(--mono);
@@ -307,6 +305,22 @@ main {
   flex-direction: column;
   gap: 14px;
   outline: none;
+}
+/* Pages slide in sideways on a tab switch (main.ts). On narrow screens a panel coming
+   in from the right pokes out past the screen (the page could scroll sideways, and
+   Safari on iPhone zooms the whole page out to fit it), so main clips its sides there,
+   stretched out over the gutters so nothing visible is cut. Above 999px there is room,
+   even beside a 17px scrollbar: (1000 - 17 - 940) / 2 + 20 > 36. The breakpoint depends
+   on --shell, --gutter and the 36px slide in main.ts.
+   The clip sits on main, never on a box around the sticky head: Safari on iPhone then
+   draws everything but the head a few px too low, in the theme ripple's picture and
+   whenever such a clip is switched on. */
+@media (max-width: 999px) {
+  main {
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: clip;
+  }
 }
 
 .statusbar {
@@ -1462,7 +1476,8 @@ html[data-theme="day"] .form-status[data-state="err"] {
 
 @media (max-width: 560px) {
   .site-shell {
-    padding: 12px 12px 24px;
+    --gutter: 12px;
+    padding: 12px var(--gutter) 24px;
   }
   /* five equal tabs fit a 375px phone; narrower screens scroll the row sideways */
   .site-nav {

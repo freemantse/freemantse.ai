@@ -13,9 +13,9 @@
 export interface Look {
   stroke: string;
   fill: string;
-  /** dark marking colour (orca patches, fin tips) */
+  /** dark accent (fin tips, the diver's suit): ink by day, a soft glow at night */
   dark: string;
-  /** light marking colour (orca eye patch) */
+  /** light marking colour (white fin tips, orca eye patch and belly): stays pale, day or night */
   light: string;
   /** glow stroke for night (drawn under the main stroke), or null */
   glow: string | null;
@@ -77,8 +77,8 @@ export interface ProfileSpec {
   /** how round the nose is (control point push, fraction of L) */
   nose?: number;
   extras?: Extra[];
-  /** fill the whole body with the dark tone (orca, etc.) */
-  bodyTone?: "body" | "dark";
+  /** painted inside the body: under its outline and the front fins (orca patches) */
+  markings?: Extra[];
 }
 
 // ---------- tiny geometry helpers ----------
@@ -277,7 +277,7 @@ export function profile(spec: ProfileSpec): Drawer {
       });
       ctx.beginPath();
       bulgePath(ctx, poly, spec.tail.bulge ?? 0.1);
-      paint(ctx, look, toneFill(look, spec.tail.tone ?? (spec.bodyTone === "dark" ? "dark" : "body")), 0.9);
+      paint(ctx, look, toneFill(look, spec.tail.tone), 0.9);
     }
 
     // body outline
@@ -290,24 +290,37 @@ export function profile(spec: ProfileSpec): Drawer {
       const off = -botT[i] * L;
       outline.push([sx[i] - ty[i] * off, sy[i] + tx[i] * off]);
     }
-    ctx.beginPath();
     // top edge from nose to tail, then bottom edge back to nose
     const n = outline.length;
     const noseX = sx[0] - tx[0] * noseRound * L;
     const noseY = sy[0] - ty[0] * noseRound * L;
-    ctx.moveTo(outline[0][0], outline[0][1]);
-    for (let i = 1; i < SAMPLES - 1; i++) {
-      ctx.quadraticCurveTo(outline[i][0], outline[i][1], (outline[i][0] + outline[i + 1][0]) / 2, (outline[i][1] + outline[i + 1][1]) / 2);
+    const traceBody = () => {
+      ctx.beginPath();
+      ctx.moveTo(outline[0][0], outline[0][1]);
+      for (let i = 1; i < SAMPLES - 1; i++) {
+        ctx.quadraticCurveTo(outline[i][0], outline[i][1], (outline[i][0] + outline[i + 1][0]) / 2, (outline[i][1] + outline[i + 1][1]) / 2);
+      }
+      ctx.lineTo(outline[SAMPLES - 1][0], outline[SAMPLES - 1][1]);
+      ctx.lineTo(outline[SAMPLES][0], outline[SAMPLES][1]);
+      for (let i = SAMPLES + 1; i < n - 1; i++) {
+        ctx.quadraticCurveTo(outline[i][0], outline[i][1], (outline[i][0] + outline[i + 1][0]) / 2, (outline[i][1] + outline[i + 1][1]) / 2);
+      }
+      ctx.lineTo(outline[n - 1][0], outline[n - 1][1]);
+      ctx.quadraticCurveTo(noseX, noseY, outline[0][0], outline[0][1]);
+      ctx.closePath();
+    };
+    traceBody();
+    ctx.fillStyle = look.fill;
+    ctx.fill();
+    if (spec.markings) {
+      // clipped to the body, then the outline goes back on top of them
+      ctx.save();
+      ctx.clip();
+      for (const m of spec.markings) m(ctx, g, look, pose);
+      ctx.restore();
+      traceBody();
     }
-    ctx.lineTo(outline[SAMPLES - 1][0], outline[SAMPLES - 1][1]);
-    ctx.lineTo(outline[SAMPLES][0], outline[SAMPLES][1]);
-    for (let i = SAMPLES + 1; i < n - 1; i++) {
-      ctx.quadraticCurveTo(outline[i][0], outline[i][1], (outline[i][0] + outline[i + 1][0]) / 2, (outline[i][1] + outline[i + 1][1]) / 2);
-    }
-    ctx.lineTo(outline[n - 1][0], outline[n - 1][1]);
-    ctx.quadraticCurveTo(noseX, noseY, outline[0][0], outline[0][1]);
-    ctx.closePath();
-    paint(ctx, look, spec.bodyTone === "dark" ? look.dark : look.fill);
+    paint(ctx, look, null);
 
     for (const fin of fins) if (!fin.behind) drawFin(fin);
 
@@ -512,14 +525,29 @@ export function glowDot(ctx: CanvasRenderingContext2D, x: number, y: number, r: 
   ctx.restore();
 }
 
-/** filled patch bounded by two v-levels between t0..t1 (orca saddle / eye patch, markings) */
-export const patch = (t0: number, t1: number, v0: number, v1: number, tone: "dark" | "light"): Extra => (ctx, g, look) => {
-  const pts: P[] = [];
-  const steps = 6;
-  for (let i = 0; i <= steps; i++) pts.push(g.at(t0 + ((t1 - t0) * i) / steps, v1));
-  for (let i = steps; i >= 0; i--) pts.push(g.at(t0 + ((t1 - t0) * i) / steps, v0));
+/**
+ * Closed marking through (t, v) body points, outlined like gills and stripes (orca patches,
+ * for a profile's `markings`). With `fill`, it is painted the light tone first.
+ */
+export const marking = (pts: P[], scale = 0.6, fill = false): Extra => (ctx, g, look) => {
   ctx.beginPath();
-  smoothPath(ctx, pts, true);
-  ctx.fillStyle = tone === "dark" ? look.dark : look.light;
-  ctx.fill();
+  smoothPath(ctx, pts.map(([t, v]) => g.at(t, v)), true);
+  if (fill) {
+    ctx.fillStyle = look.light;
+    ctx.fill();
+  }
+  ctx.strokeStyle = look.stroke;
+  ctx.lineWidth = look.width * scale;
+  ctx.stroke();
 };
+
+/** (t, v) points of an oval centred on (ct, cv), radii rt × rv, tilted so v rises `tilt` per unit t */
+export function oval(ct: number, cv: number, rt: number, rv: number, tilt = 0, n = 10): P[] {
+  const out: P[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const t = ct + Math.cos(a) * rt;
+    out.push([t, cv + Math.sin(a) * rv + (t - ct) * tilt]);
+  }
+  return out;
+}

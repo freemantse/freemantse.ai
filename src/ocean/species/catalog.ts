@@ -13,13 +13,13 @@ import {
   lineAlong,
   lure,
   mouth,
-  patch,
   profile,
   spots,
   stripes,
   teeth,
   whiskers,
 } from "./draw";
+import { orca } from "./orca";
 import { jelly, mola, octopus, ray, turtle, type SchoolFishShape } from "./custom";
 
 export type Rarity = "common" | "uncommon" | "rare" | "legendary";
@@ -350,18 +350,20 @@ export const SPECIES: SpeciesDef[] = [
     rarity: "rare", habitats: { blue: 1.2, storm: 1, kelp: 0.5 }, zone: "upper", pod: [3, 6],
     length: 7, scale: 1.18, cruise: 0.16, beat: 0.55, behaviour: "transient", reaction: "curious", predator: true, maxPitch: 0.35,
     fact: "Really the largest member of the dolphin family.",
-    draw: profile({
-      top: [0.01, 0.065, 0.09, 0.098, 0.092, 0.075, 0.054, 0.033, 0.014],
-      bottom: [0.01, 0.06, 0.085, 0.09, 0.08, 0.06, 0.042, 0.026, 0.012],
-      wave: { amp: 0.05, from: 0.45, k: 1.7 }, nose: 0.04, bodyTone: "dark",
-      tail: { pts: FLUKE, flap: 0.5, bulge: 0.1, tone: "dark" },
-      fins: [pectoral(0.28, 0.1, "dark", 0.15), { at: 0.42, side: "top", tone: "dark", bulge: 0.06, pts: [[-0.06, -0.01], [0.0, 0.2], [0.02, 0.2], [0.05, -0.01]] }],
-      extras: [
-        patch(0.12, 0.2, 0.15, 0.5, "light"), // eye patch
-        patch(0.05, 0.42, -0.95, -0.3, "light"), // white belly
-        patch(0.46, 0.56, 0.55, 0.95, "light"), // grey saddle
+    // the shape; orca.ts paints it two-tone by day and as line art at night
+    draw: orca({
+      // blunt, rounded head and a deep chest
+      top: [0.03, 0.075, 0.095, 0.1, 0.094, 0.077, 0.055, 0.033, 0.014],
+      bottom: [0.03, 0.07, 0.09, 0.093, 0.083, 0.062, 0.043, 0.026, 0.012],
+      wave: { amp: 0.05, from: 0.45, k: 1.7 }, nose: 0.05,
+      tail: { pts: FLUKE, flap: 0.5, bulge: 0.1 },
+      fins: [
+        // broad paddle flipper
+        { at: 0.27, side: "bottom", flap: 0.15, flapRate: 0.5, bulge: 0.2, pts: [[-0.035, -0.01], [0.02, 0.085], [0.07, 0.115], [0.095, 0.09], [0.05, -0.01]] },
+        // tall dorsal, tip swept back
+        { at: 0.42, side: "top", bulge: 0.05, pts: [[-0.065, -0.01], [-0.005, 0.18], [0.03, 0.215], [0.045, -0.01]] },
       ],
-      eye: { at: 0.11, v: 0.05, r: 0.004 },
+      eye: { at: 0.1, v: 0.02, r: 0.0045 },
     }),
   },
   {
@@ -412,7 +414,7 @@ export const SPECIES: SpeciesDef[] = [
 
   // ---------- rays ----------
   {
-    kind: "creature", id: "manta", name: "reef manta ray", latin: "Mobula alfredi", group: "ray",
+    kind: "creature", id: "manta", name: "manta ray", latin: "Mobula alfredi", group: "ray",
     rarity: "uncommon", habitats: { reef: 1.5, blue: 1 }, zone: "upper",
     length: 4, scale: 1.12, cruise: 0.15, beat: 0.35, behaviour: "patrol", reaction: "curious", maxPitch: 0.35, special: "barrel-roll",
     fact: "Has one of the largest brains, for its body size, of any fish.",

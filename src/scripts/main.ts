@@ -281,7 +281,15 @@ function watchClips() {
   for (const v of clips) clipObserver.observe(v);
 }
 
+// the sticky head's height, for scroll-padding-top in global.css (the tabs can wrap)
+const headObserver = new ResizeObserver(([e]) =>
+  document.documentElement.style.setProperty("--head-h", `${Math.ceil(e.borderBoxSize[0].blockSize)}px`),
+);
+
 document.addEventListener("astro:page-load", () => {
+  headObserver.disconnect();
+  const head = document.querySelector(".site-head");
+  if (head) headObserver.observe(head);
   pathCrumb();
   syncUi();
   const s = getOcean()?.status();

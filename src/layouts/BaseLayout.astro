@@ -71,32 +71,34 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     </p>
 
     <div class="site-shell">
-      <header class="topbar glass" transition:persist="topbar">
-        <a class="brand" href="/" aria-label={`${profile.name}, home`}>
-          <span class="brand-mark" aria-hidden="true">~</span>{profile.brand}
-        </a>
-        <div class="top-actions">
-          <a class="icon-btn" href={profile.links.github} target="_blank" rel="noopener" aria-label="GitHub"><Icon name="github" /></a>
-          <a class="icon-btn" href={profile.links.linkedin} target="_blank" rel="noopener" aria-label="LinkedIn"><Icon name="linkedin" /></a>
-          <button class="icon-btn kbd-btn" type="button" data-palette-open aria-label="Open command palette (/)"><kbd>/</kbd></button>
-          <button class="icon-btn theme-btn" type="button" data-theme-toggle aria-pressed="true" aria-label="Switch theme">
-            <span class="sun"><Icon name="sun" /></span>
-            <span class="moon"><Icon name="moon" /></span>
-          </button>
-          <button class="icon-btn peek-inline" type="button" data-ui-toggle aria-pressed="false" aria-label="Hide interface to watch the ocean" title="watch the ocean">
-            <Icon name="eye" />
-          </button>
-        </div>
-      </header>
-
-      <nav class="site-nav" aria-label="Primary">
-        {nav.map((n, i) => (
-          <a href={n.href} aria-current={isActive(n.href) ? "page" : undefined}>
-            {isActive(n.href) && <span class="nav-pill" aria-hidden="true" />}
-            <span class="nav-num">0{i + 1}</span>{n.label}
+      <div class="site-head">
+        <header class="topbar glass" transition:persist="topbar">
+          <a class="brand" href="/" aria-label={`${profile.name}, home`}>
+            <span class="brand-mark" aria-hidden="true">~</span>{profile.brand}
           </a>
-        ))}
-      </nav>
+          <div class="top-actions">
+            <a class="icon-btn" href={profile.links.github} target="_blank" rel="noopener" aria-label="GitHub"><Icon name="github" /></a>
+            <a class="icon-btn" href={profile.links.linkedin} target="_blank" rel="noopener" aria-label="LinkedIn"><Icon name="linkedin" /></a>
+            <button class="icon-btn kbd-btn" type="button" data-palette-open aria-label="Open command palette (/)"><kbd>/</kbd></button>
+            <button class="icon-btn theme-btn" type="button" data-theme-toggle aria-pressed="true" aria-label="Switch theme">
+              <span class="sun"><Icon name="sun" /></span>
+              <span class="moon"><Icon name="moon" /></span>
+            </button>
+            <button class="icon-btn peek-inline" type="button" data-ui-toggle aria-pressed="false" aria-label="Hide interface to watch the ocean" title="watch the ocean">
+              <Icon name="eye" />
+            </button>
+          </div>
+        </header>
+
+        <nav class="site-nav" aria-label="Primary">
+          {nav.map((n, i) => (
+            <a href={n.href} aria-current={isActive(n.href) ? "page" : undefined}>
+              {isActive(n.href) && <span class="nav-pill" aria-hidden="true" />}
+              <span class="nav-num">0{i + 1}</span>{n.label}
+            </a>
+          ))}
+        </nav>
+      </div>
 
       <main id="main" tabindex="-1">
         <slot />
