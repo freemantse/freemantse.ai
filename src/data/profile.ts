@@ -47,7 +47,7 @@ export const experience: Experience[] = [
     place: "Hong Kong",
     points: [
       "Built a full-stack credit early-warning system.",
-      "ML pipeline forecasting 12-month downgrades across ~1,645 issuers.",
+      "ML pipeline forecasting 12-month downgrades across ~1,600 issuers.",
       "3 point-in-time backtesting engines for US and China markets.",
     ],
     tags: ["Python", "FastAPI", "Supabase", "Vercel", "ML"],
