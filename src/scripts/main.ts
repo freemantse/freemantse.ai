@@ -286,7 +286,18 @@ const headObserver = new ResizeObserver(([e]) =>
   document.documentElement.style.setProperty("--head-h", `${Math.ceil(e.borderBoxSize[0].blockSize)}px`),
 );
 
+// Links that leave the site (GitHub, LinkedIn, sources in posts) open in a new tab, so the
+// sea and the reader's place on this page stay put. Internal links keep the same tab.
+function externalLinksInNewTab() {
+  for (const a of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+    if (!/^https?:$/.test(a.protocol) || a.host === location.host) continue;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+  }
+}
+
 document.addEventListener("astro:page-load", () => {
+  externalLinksInNewTab();
   headObserver.disconnect();
   const head = document.querySelector(".site-head");
   if (head) headObserver.observe(head);

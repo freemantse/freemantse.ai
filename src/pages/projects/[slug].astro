@@ -29,8 +29,8 @@ const { Content } = await render(p);
       )}
       <p class="meta">
         {p.data.date.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
-        {p.data.link && <> · <a href={p.data.link}>{p.data.link.replace(/^https?:\/\/(www\.)?/, "")}</a></>}
-        {p.data.repo && <> · <a href={p.data.repo}>{p.data.repo.replace(/^https?:\/\/(www\.)?/, "")}</a></>}
+        {p.data.link && <> · <a href={p.data.link} target="_blank" rel="noopener">{p.data.link.replace(/^https?:\/\/(www\.)?/, "")}</a></>}
+        {p.data.repo && <> · <a href={p.data.repo} target="_blank" rel="noopener">{p.data.repo.replace(/^https?:\/\/(www\.)?/, "")}</a></>}
       </p>
       <ul class="tags">{p.data.tags.map((t) => <li class="tag">{t}</li>)}</ul>
       {p.data.tryHere && (
