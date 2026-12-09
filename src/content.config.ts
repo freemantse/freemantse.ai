@@ -25,6 +25,8 @@ const projects = defineCollection({
     // http(s) only: these become plain hrefs on the project page
     link: z.url({ protocol: /^https?$/ }).optional(),
     repo: z.url({ protocol: /^https?$/ }).optional(),
+    // the project's own app icon, a path under /public, shown beside the title
+    icon: z.string().startsWith("/").optional(),
     // the project is this site: show a button that hides the UI instead of a "live" link
     tryHere: z.boolean().default(false),
     draft: z.boolean().default(false),

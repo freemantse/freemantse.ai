@@ -1034,6 +1034,24 @@ html[data-theme="day"] .prose pre {
   line-height: 1.12;
   letter-spacing: -0.03em;
 }
+/* a project with its own app icon: the icon sits beside the title */
+.post-head .title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+}
+.post-head .title-row h1 {
+  margin: 0;
+}
+.post-head .app-icon {
+  flex: none;
+  width: clamp(48px, 9vw, 64px);
+  height: auto;
+  /* the iOS icon shape: a rounded square at about 22% of its side */
+  border-radius: 22.5%;
+  box-shadow: 0 0 0 1px var(--border), 0 6px 18px rgba(0, 0, 0, 0.18);
+}
 /* "dive log #1" above a project or thought title */
 .post-head .eyebrow {
   margin: 14px 0 0;
